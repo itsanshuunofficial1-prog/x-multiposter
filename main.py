@@ -438,11 +438,12 @@ def get_autopilot_logs(username: str = "admin") -> List[dict]:
 
 def add_autopilot_log(message: str, log_type: str = "info", username: str = "admin"):
     logs = get_autopilot_logs(username)
-    now_time = datetime.now().strftime("%I:%M:%S %p")
+    ist_now = datetime.utcnow() + timedelta(hours=5, minutes=30)
+    now_time = ist_now.strftime("%I:%M:%S %p")
     entry = {
         "timestamp": now_time,
         "time": now_time,
-        "date": datetime.now().strftime("%Y-%m-%d"),
+        "date": ist_now.strftime("%Y-%m-%d"),
         "message": message,
         "type": log_type
     }
@@ -926,67 +927,68 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
     config = get_autopilot_config(username)
     add_autopilot_log("🤖 Auto-Pilot cycle shuru hua...", "info", username=username)
     
-    # 1. Generate viral article
-    article = generate_viral_article()
-    add_autopilot_log(f"📝 Naya viral article create kiya: '{article['title']}'", "info", username=username)
+    if only_platform != "twitter":
+        # 1. Generate viral article
+        article = generate_viral_article()
+        add_autopilot_log(f"📝 Naya viral article create kiya: '{article['title']}'", "info", username=username)
     
-    # 2. Target Monetized URL (Blogger / Direct Link)
-    target_url = config.get("target_url", "https://midnightclipshub.blogspot.com").strip()
-    if not target_url or "auctionr.org" in target_url:
-        target_url = "https://midnightclipshub.blogspot.com"
+        # 2. Target Monetized URL (Blogger / Direct Link)
+        target_url = config.get("target_url", "https://midnightclipshub.blogspot.com").strip()
+        if not target_url or "auctionr.org" in target_url:
+            target_url = "https://midnightclipshub.blogspot.com"
     
-    # 3. Create Fake Video Card (Rotating between all 10 illusion templates with random timestamps)
-    card_id = "".join(random.choices(string.ascii_lowercase + string.digits, k=6))
-    dest_path = CARD_IMAGES_DIR / f"{card_id}.jpg"
-    rnd_dur = generate_random_duration()
-    used_template = False
+        # 3. Create Fake Video Card (Rotating between all 10 illusion templates with random timestamps)
+        card_id = "".join(random.choices(string.ascii_lowercase + string.digits, k=6))
+        dest_path = CARD_IMAGES_DIR / f"{card_id}.jpg"
+        rnd_dur = generate_random_duration()
+        used_template = False
 
-    rnd_tpl = get_random_template_path()
-    if rnd_tpl and rnd_tpl.exists():
-        try:
-            # Stamp ONLY random bottom-right duration badge, NO extra play button!
-            buf = generate_video_overlay_image(rnd_tpl, play_button=False, duration=rnd_dur)
-            with open(dest_path, "wb") as f_out:
-                f_out.write(buf.getvalue())
-            used_template = True
-        except Exception as tpl_err:
-            print(f"Error rendering template: {tpl_err}")
+        rnd_tpl = get_random_template_path()
+        if rnd_tpl and rnd_tpl.exists():
             try:
-                shutil.copy(rnd_tpl, dest_path)
+                # Stamp ONLY random bottom-right duration badge, NO extra play button!
+                buf = generate_video_overlay_image(rnd_tpl, play_button=False, duration=rnd_dur)
+                with open(dest_path, "wb") as f_out:
+                    f_out.write(buf.getvalue())
                 used_template = True
-            except Exception:
-                pass
+            except Exception as tpl_err:
+                print(f"Error rendering template: {tpl_err}")
+                try:
+                    shutil.copy(rnd_tpl, dest_path)
+                    used_template = True
+                except Exception:
+                    pass
 
-    if not used_template:
-        try:
-            async with httpx.AsyncClient(timeout=10.0) as http_client:
-                r = await http_client.get(article["image_url"])
-                if r.status_code == 200:
-                    async with aiofiles.open(dest_path, "wb") as f:
-                        await f.write(r.content)
-        except Exception as img_err:
-            print(f"Image error: {img_err}")
+        if not used_template:
+            try:
+                async with httpx.AsyncClient(timeout=10.0) as http_client:
+                    r = await http_client.get(article["image_url"])
+                    if r.status_code == 200:
+                        async with aiofiles.open(dest_path, "wb") as f:
+                            await f.write(r.content)
+            except Exception as img_err:
+                print(f"Image error: {img_err}")
         
-    card = {
-        "id": card_id,
-        "user": username,
-        "target_url": target_url,
-        "title": article["title"],
-        "description": "Watch full video & read story",
-        "duration": rnd_dur,
-        "play_button": False, # Strict False: Play button is already baked into user's images!
-        "image_filename": f"{card_id}.jpg" if dest_path.exists() else None,
-        "created_at": datetime.now().strftime("%Y-%m-%d %I:%M %p")
-    }
-    cards = get_saved_cards(username)
-    cards.insert(0, card)
-    save_cards(cards, username)
+        card = {
+            "id": card_id,
+            "user": username,
+            "target_url": target_url,
+            "title": article["title"],
+            "description": "Watch full video & read story",
+            "duration": rnd_dur,
+            "play_button": False, # Strict False: Play button is already baked into user's images!
+            "image_filename": f"{card_id}.jpg" if dest_path.exists() else None,
+            "created_at": datetime.now().strftime("%Y-%m-%d %I:%M %p")
+        }
+        cards = get_saved_cards(username)
+        cards.insert(0, card)
+        save_cards(cards, username)
     
-    app_domain = os.getenv("APP_DOMAIN", "https://itsanshuunofficial.com").rstrip("/")
-    full_card_url = f"{app_domain}/v/{card_id}"
-    add_autopilot_log(f"🎬 Fake Video Card generate ho gaya: {full_card_url}", "success", username=username)
+        app_domain = os.getenv("APP_DOMAIN", "https://itsanshuunofficial.com").rstrip("/")
+        full_card_url = f"{app_domain}/v/{card_id}"
+        add_autopilot_log(f"🎬 Fake Video Card generate ho gaya: {full_card_url}", "success", username=username)
 
-    # 4. Bluesky Auto-Pilot Broadcast with Trending Hashtags
+        # 4. Bluesky Auto-Pilot Broadcast with Trending Hashtags
     accounts = get_saved_accounts(username)
     target_bluesky_enabled = config.get("target_bluesky", True)
     bluesky_accs = [a for a in accounts if a.get("platform") == "bluesky"]
