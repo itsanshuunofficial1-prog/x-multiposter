@@ -1028,7 +1028,7 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                 f"#nsfw,,,,\n"
                 f"#سـكـــسً,\n"
                 f"Porn, chudai,wata {e_bot1}\n"
-                f"Bokep, xxx, {e_bot2}"
+                f"Bokep, xxx, wataa {e_bot2}"
             )
             styled = _apply_random_unicode_font(body)
             return f"{styled}\n{link_url}" if link_url else styled
@@ -1159,7 +1159,9 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                 pass
             return _LIVE_CREATE_TWEET_QID[0]
 
-        async def _publish_twitter_quote(auth_tok: str, ct0_tok: str, text_body: str, quote_url: str, user_agent: str):
+        twitter_mode = (config.get("twitter_mode") or "repost").strip().lower()
+
+        async def _publish_twitter_quote(auth_tok: str, ct0_tok: str, text_body: str, quote_url: str, user_agent: str, mode: str = "repost"):
             ct0_tok = await ensure_ct0(auth_tok, ct0_tok)
             if not ct0_tok:
                 return False, "ct0 token missing/expired", False
@@ -1168,8 +1170,15 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                 tw_client = TwikitClient("en-US")
                 tw_client.http.headers["user-agent"] = user_agent
                 tw_client.set_cookies({"auth_token": auth_tok, "ct0": ct0_tok})
-                await tw_client.create_tweet(text=text_body, attachment_url=quote_url)
-                return True, "200 OK", False
+                if mode == "repost":
+                    m_tid = re.search(r"/status/(\d+)", quote_url)
+                    if not m_tid:
+                        return False, "Invalid Tweet URL (no status ID)", False
+                    await tw_client.retweet(m_tid.group(1))
+                    return True, "200 OK (Repost)", False
+                else:
+                    await tw_client.create_tweet(text=text_body, attachment_url=quote_url)
+                    return True, "200 OK (Quote)", False
             except Exception as tw_err:
                 err_msg = str(tw_err)[:160]
                 is_susp = any(k in err_msg.lower() for k in ["suspend", "locked", "326", "64"])
@@ -1213,15 +1222,15 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                     f"#nsfw,,,,\n"
                     f"#سـكـــسً,\n"
                     f"Porn, chudai,wata ☄️\n"
-                    f"Bokep, xxx, ☄️"
+                    f"Bokep, xxx, wataa ☄️"
                 )
-                ok, msg, is_susp = await _publish_twitter_quote(auth_tok, ct0_tok, tw_text, target_q_url, dev_ua)
+                ok, msg, is_susp = await _publish_twitter_quote(auth_tok, ct0_tok, tw_text, target_q_url, dev_ua, mode=twitter_mode)
                 if ok:
                     tw_posted.append(u_name)
                     if acc.get("status") != "active":
                         acc["status"] = "active"
                         accounts_updated = True
-                    add_autopilot_log(f"  └─ 🐦 @{u_name} [{dev_name}] LIVE ho gaya! ({len(tw_posted)}/{total_tw} posted, {remaining} bache)", "success", username=username)
+                    add_autopilot_log(f"  └─ 🐦 @{u_name} [{dev_name}] {msg} LIVE! ({len(tw_posted)}/{total_tw} posted, {remaining} bache)", "success", username=username)
                 else:
                     tw_failed.append(u_name)
                     if is_susp:
@@ -1231,7 +1240,7 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
             except Exception as tw_exc:
                 tw_failed.append(u_name)
                 add_autopilot_log(f"  └─ 🐦 @{u_name} [{dev_name}] ERROR: {str(tw_exc)[:120]} ({remaining} bache)", "error", username=username)
-            await asyncio.sleep(2.0)
+            await asyncio.sleep(random.uniform(10.0, 22.0))
 
         if accounts_updated:
             save_accounts(accounts, username)
@@ -4229,7 +4238,8 @@ async def save_autopilot_endpoint(
     top_reply_pinner: bool = Form(True),
     target_bluesky: bool = Form(True),
     target_twitter: bool = Form(False),
-    twitter_quote_urls: str = Form("")
+    twitter_quote_urls: str = Form(""),
+    twitter_mode: str = Form("repost")
 ):
     user = resolve_user(request, token, pin)
     if not user:
@@ -4249,7 +4259,8 @@ async def save_autopilot_endpoint(
         "top_reply_pinner": top_reply_pinner,
         "target_bluesky": target_bluesky,
         "target_twitter": target_twitter,
-        "twitter_quote_urls": twitter_quote_urls.strip()
+        "twitter_quote_urls": twitter_quote_urls.strip(),
+        "twitter_mode": twitter_mode.strip().lower() or "repost"
     })
     save_autopilot_config(cfg, user)
     status_str = "ON (Active)" if enabled else "OFF (Disabled)"
@@ -4265,6 +4276,55 @@ async def run_autopilot_now_endpoint(request: Request, token: str = Form(""), pi
     asyncio.create_task(execute_autopilot_cycle(user, only_platform=plat))
     label = f" ({plat.upper()})" if plat else ""
     return {"success": True, "message": f"@{user} ka Auto-Pilot{label} cycle background me shuru ho gaya hai!"}
+
+@app.post("/api/autopilot/twitter-delete-last")
+async def twitter_delete_last_endpoint(request: Request, token: str = Form(""), pin: str = Form("")):
+    user = resolve_user(request, token, pin)
+    if not user:
+        return JSONResponse(status_code=401, content={"success": False, "message": "Unauthorized"})
+
+    async def _delete_worker():
+        accounts = get_saved_accounts(user)
+        twitter_accs = [a for a in accounts if a.get("platform") == "twitter"]
+        cookies_dir = get_user_cookies_dir(user)
+        add_autopilot_log(f"🗑️ Twitter Delete Last Post: {len(twitter_accs)} accounts check ho rahe hain...", "info", username=user)
+        deleted = 0
+        for acc in twitter_accs:
+            u_name = acc.get("username", "")
+            c_file = cookies_dir / f"tw_{u_name}.json"
+            if not c_file.exists():
+                c_file = cookies_dir / f"{u_name}.json"
+            if not c_file.exists():
+                continue
+            try:
+                with open(c_file, "r", encoding="utf-8") as cf:
+                    cdata = json.load(cf)
+                auth_tok = cdata.get("auth_token", "")
+                ct0_tok = await ensure_ct0(auth_tok, cdata.get("ct0", ""))
+                if not auth_tok or not ct0_tok:
+                    continue
+                from twikit import Client as TwikitClient
+                tw_client = TwikitClient("en-US")
+                tw_client.set_cookies({"auth_token": auth_tok, "ct0": ct0_tok})
+                tw_user = await tw_client.get_user_by_screen_name(u_name)
+                tweets = await tw_user.get_tweets("Tweets", count=1)
+                if tweets:
+                    last_t = tweets[0]
+                    if getattr(last_t, "retweeted_tweet", None):
+                        await tw_client.unretweet(last_t.retweeted_tweet.id)
+                    else:
+                        await tw_client.delete_tweet(last_t.id)
+                    deleted += 1
+                    add_autopilot_log(f"  └─ 🗑️ @{u_name}: Last post/repost delete ho gaya!", "success", username=user)
+                else:
+                    add_autopilot_log(f"  └─ ℹ️ @{u_name}: Koi post nahi mila.", "info", username=user)
+            except Exception as e:
+                add_autopilot_log(f"  └─ ❌ @{u_name} delete error: {str(e)[:100]}", "error", username=user)
+            await asyncio.sleep(2.0)
+        add_autopilot_log(f"🗑️ Delete Summary: {deleted}/{len(twitter_accs)} accounts se last post delete hua.", "info", username=user)
+
+    asyncio.create_task(_delete_worker())
+    return {"success": True, "message": "Twitter last post delete background me shuru ho gaya hai!"}
 
 @app.get("/api/autopilot/logs")
 async def get_autopilot_logs_endpoint(request: Request, token: str = "", pin: str = ""):
