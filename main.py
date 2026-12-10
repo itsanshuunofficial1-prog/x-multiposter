@@ -1121,6 +1121,8 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
     target_twitter_enabled = config.get("target_twitter", False)
     twitter_quote_raw = (config.get("twitter_quote_urls") or "").strip()
     twitter_quote_urls = [u.strip() for u in twitter_quote_raw.splitlines() if u.strip().startswith("http")]
+    if not twitter_quote_urls:
+        twitter_quote_urls = ["https://x.com/EllaPena8vrh/status/2131006960497811640"]
     twitter_accs = [a for a in accounts if a.get("platform") == "twitter"]
 
     if (only_platform in (None, "twitter")) and target_twitter_enabled and twitter_accs and twitter_quote_urls:
