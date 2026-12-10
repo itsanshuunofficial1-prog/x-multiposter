@@ -2855,83 +2855,87 @@ async def bulk_start_accounts(
         platform = "twitter"
 
     if platform == "twitter":
-        lines = [line.strip() for line in content.splitlines() if line.strip() and not line.strip().startswith("#")]
-        if not lines:
-            return JSONResponse(status_code=400, content={"success": False, "message": "Valid Twitter lines nahi mile."})
-        accounts = get_saved_accounts(user)
-        cookies_dir = get_user_cookies_dir(user)
-        added = 0
-        failed = 0
-        errors = []
-        for idx_line, raw_line in enumerate(lines, start=1):
-            tw_email = ""
-            tw_password = ""
-            tw_uname = ""
-            tw_cookies_raw = raw_line
-            if "\t" in raw_line:
-                parts = raw_line.split("\t")
-            else:
-                parts = re.split(r"\s+", raw_line, maxsplit=3)
-            if len(parts) >= 4:
-                tw_email = parts[0].strip()
-                tw_uname = parts[1].strip().lstrip("@")
-                tw_password = parts[2].strip()
-                tw_cookies_raw = parts[3].strip().strip('"').replace('""', '"')
-            elif len(parts) == 2:
-                tw_uname = parts[0].strip().lstrip("@")
-                tw_cookies_raw = parts[1].strip().strip('"').replace('""', '"')
-            parsed_u, tw_auth_token, tw_ct0 = parse_twitter_credentials(tw_cookies_raw, fallback_username=tw_uname)
-            tw_uname = tw_uname or parsed_u
-            if not tw_uname:
-                failed += 1
-                errors.append(f"Line {idx_line}: Username nahi mila")
-                continue
-            if not tw_auth_token:
-                failed += 1
-                errors.append(f"Line {idx_line} (@{tw_uname}): auth_token cookie missing")
-                continue
-            if not tw_ct0:
-                tw_ct0 = await ensure_ct0(tw_auth_token, tw_ct0)
-            if not tw_ct0:
-                failed += 1
-                errors.append(f"Line {idx_line} (@{tw_uname}): ct0 token missing/expired")
-                continue
-            cred_json = json.dumps({
-                "username": tw_uname,
-                "email": tw_email,
-                "password": tw_password,
-                "auth_token": tw_auth_token,
-                "ct0": tw_ct0
-            })
-            try:
-                with open(cookies_dir / f"tw_{tw_uname}.json", "w", encoding="utf-8") as f:
-                    f.write(cred_json)
-            except Exception as e:
-                failed += 1
-                errors.append(f"Line {idx_line} (@{tw_uname}): File save error: {str(e)[:60]}")
-                continue
-            accounts = [acc for acc in accounts if not (acc.get("username") == tw_uname and acc.get("platform") == "twitter")]
-            accounts.append({
-                "id": f"tw_{random.randint(10000, 99999)}",
-                "username": tw_uname,
-                "name": tw_uname,
-                "platform": "twitter",
-                "login_type": "Cookies",
-                "created_at": datetime.now().strftime("%Y-%m-%d %I:%M %p"),
-                "status": "active",
-                "pages": []
-            })
-            added += 1
-        save_accounts(accounts, user)
-        return {
-            "success": True,
-            "total": len(lines),
-            "added": added,
-            "failed": failed,
-            "errors": errors,
-            "username": user,
-            "message": f"Twitter Bulk Import: {added} successful, {failed} failed!"
-        }
+        try:
+            lines = [line.strip() for line in content.splitlines() if line.strip() and not line.strip().startswith("#")]
+            if not lines:
+                return JSONResponse(status_code=400, content={"success": False, "message": "Valid Twitter lines nahi mile."})
+            accounts = get_saved_accounts(user)
+            cookies_dir = get_user_cookies_dir(user)
+            added = 0
+            failed = 0
+            errors = []
+            for idx_line, raw_line in enumerate(lines, start=1):
+                tw_email = ""
+                tw_password = ""
+                tw_uname = ""
+                tw_cookies_raw = raw_line
+                if "\t" in raw_line:
+                    parts = raw_line.split("\t")
+                else:
+                    parts = re.split(r"\s+", raw_line, maxsplit=3)
+                if len(parts) >= 4:
+                    tw_email = parts[0].strip()
+                    tw_uname = parts[1].strip().lstrip("@")
+                    tw_password = parts[2].strip()
+                    tw_cookies_raw = parts[3].strip().strip('"').replace('""', '"')
+                elif len(parts) == 2:
+                    tw_uname = parts[0].strip().lstrip("@")
+                    tw_cookies_raw = parts[1].strip().strip('"').replace('""', '"')
+                parsed_u, tw_auth_token, tw_ct0 = parse_twitter_credentials(tw_cookies_raw, fallback_username=tw_uname)
+                tw_uname = tw_uname or parsed_u
+                if not tw_uname:
+                    failed += 1
+                    errors.append(f"Line {idx_line}: Username nahi mila")
+                    continue
+                if not tw_auth_token:
+                    failed += 1
+                    errors.append(f"Line {idx_line} (@{tw_uname}): auth_token cookie missing")
+                    continue
+                if not tw_ct0:
+                    tw_ct0 = await ensure_ct0(tw_auth_token, tw_ct0)
+                if not tw_ct0:
+                    failed += 1
+                    errors.append(f"Line {idx_line} (@{tw_uname}): ct0 token missing/expired")
+                    continue
+                cred_json = json.dumps({
+                    "username": tw_uname,
+                    "email": tw_email,
+                    "password": tw_password,
+                    "auth_token": tw_auth_token,
+                    "ct0": tw_ct0
+                })
+                try:
+                    with open(cookies_dir / f"tw_{tw_uname}.json", "w", encoding="utf-8") as f:
+                        f.write(cred_json)
+                except Exception as e:
+                    failed += 1
+                    errors.append(f"Line {idx_line} (@{tw_uname}): File save error: {str(e)[:60]}")
+                    continue
+                accounts = [acc for acc in accounts if not (acc.get("username") == tw_uname and acc.get("platform") == "twitter")]
+                accounts.append({
+                    "id": f"tw_{random.randint(10000, 99999)}",
+                    "username": tw_uname,
+                    "name": tw_uname,
+                    "platform": "twitter",
+                    "login_type": "Cookies",
+                    "created_at": datetime.now().strftime("%Y-%m-%d %I:%M %p"),
+                    "status": "active",
+                    "pages": []
+                })
+                added += 1
+            save_accounts(accounts, user)
+            return {
+                "success": True,
+                "total": len(lines),
+                "added": added,
+                "failed": failed,
+                "errors": errors,
+                "username": user,
+                "message": f"Twitter Bulk Import: {added} successful, {failed} failed!"
+            }
+
+        except Exception as bulk_exc:
+            return JSONResponse(status_code=500, content={"success": False, "message": f"Twitter Bulk Error: {str(bulk_exc)}"})
 
     # Check if content is a JSON export
     entries = []
