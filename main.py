@@ -321,7 +321,7 @@ def get_saved_accounts(username: str = "admin") -> List[dict]:
         raw_accs = load_json_file(acc_file, [])
     valid_accs = [
         acc for acc in raw_accs
-        if isinstance(acc, dict) and acc.get("platform") == "bluesky"
+        if isinstance(acc, dict) and acc.get("platform") in ("bluesky", "twitter")
     ]
     if len(valid_accs) != len(raw_accs) or not acc_file.exists():
         save_json_file(acc_file, valid_accs)
