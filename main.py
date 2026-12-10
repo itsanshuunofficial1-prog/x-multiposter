@@ -2851,6 +2851,9 @@ async def bulk_start_accounts(
     if not content:
         return JSONResponse(status_code=400, content={"success": False, "message": "Koi session id ya cookie data nahi mila!"})
 
+    if platform == "bluesky" and "auth_token=" in content and "ct0=" in content:
+        platform = "twitter"
+
     if platform == "twitter":
         lines = [line.strip() for line in content.splitlines() if line.strip() and not line.strip().startswith("#")]
         if not lines:
