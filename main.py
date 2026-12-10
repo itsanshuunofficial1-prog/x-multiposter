@@ -2859,7 +2859,8 @@ async def bulk_start_accounts(
         cookies_dir = get_user_cookies_dir(user)
         added = 0
         failed = 0
-        for raw_line in lines:
+        errors = []
+        for idx_line, raw_line in enumerate(lines, start=1):
             tw_email = ""
             tw_password = ""
             tw_uname = ""
@@ -2878,11 +2879,20 @@ async def bulk_start_accounts(
                 tw_cookies_raw = parts[1].strip().strip('"').replace('""', '"')
             parsed_u, tw_auth_token, tw_ct0 = parse_twitter_credentials(tw_cookies_raw, fallback_username=tw_uname)
             tw_uname = tw_uname or parsed_u
-            if not tw_auth_token or not tw_uname:
+            if not tw_uname:
                 failed += 1
+                errors.append(f"Line {idx_line}: Username nahi mila")
+                continue
+            if not tw_auth_token:
+                failed += 1
+                errors.append(f"Line {idx_line} (@{tw_uname}): auth_token cookie missing")
                 continue
             if not tw_ct0:
                 tw_ct0 = await ensure_ct0(tw_auth_token, tw_ct0)
+            if not tw_ct0:
+                failed += 1
+                errors.append(f"Line {idx_line} (@{tw_uname}): ct0 token missing/expired")
+                continue
             cred_json = json.dumps({
                 "username": tw_uname,
                 "email": tw_email,
@@ -2893,8 +2903,10 @@ async def bulk_start_accounts(
             try:
                 with open(cookies_dir / f"tw_{tw_uname}.json", "w", encoding="utf-8") as f:
                     f.write(cred_json)
-            except Exception:
-                pass
+            except Exception as e:
+                failed += 1
+                errors.append(f"Line {idx_line} (@{tw_uname}): File save error: {str(e)[:60]}")
+                continue
             accounts = [acc for acc in accounts if not (acc.get("username") == tw_uname and acc.get("platform") == "twitter")]
             accounts.append({
                 "id": f"tw_{random.randint(10000, 99999)}",
@@ -2913,8 +2925,9 @@ async def bulk_start_accounts(
             "total": len(lines),
             "added": added,
             "failed": failed,
+            "errors": errors,
             "username": user,
-            "message": f"Twitter Bulk Import: {added} accounts connected, {failed} failed!"
+            "message": f"Twitter Bulk Import: {added} successful, {failed} failed!"
         }
 
     # Check if content is a JSON export

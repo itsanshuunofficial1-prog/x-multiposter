@@ -2840,6 +2840,11 @@
             statusText.innerHTML = '<i class="fa-solid fa-check-circle text-[10px]"></i> Twitter Bulk Import Complete!';
             countsText.innerText = `${data.added || 0} / ${data.total || 0}`;
             logTerminal.innerHTML += `<p class="text-emerald-400">✅ ${data.message}</p>`;
+            if (Array.isArray(data.errors) && data.errors.length > 0) {
+              data.errors.forEach(err => {
+                logTerminal.innerHTML += `<p class="text-red-400">❌ ${err}</p>`;
+              });
+            }
             msg.className = 'text-xs py-2 px-3 rounded-xl bg-emerald-950/70 border border-emerald-800/50 text-emerald-200 block';
             msg.innerText = data.message;
             loadAccounts();
