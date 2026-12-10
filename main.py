@@ -1141,9 +1141,14 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
 
         _LIVE_CREATE_TWEET_QID = ["Si1e4sB8Z50_gE66zL-s6w"]
 
-        async def _get_create_tweet_qid(client: httpx.AsyncClient) -> str:
+        async def _get_create_tweet_qid(client: httpx.AsyncClient, auth_tok: str, ct0_tok: str) -> str:
             try:
-                r_home = await client.get("https://x.com", headers={"user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"})
+                r_home = await client.get(
+                    "https://x.com/home",
+                    headers={"user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"},
+                    cookies={"auth_token": auth_tok, "ct0": ct0_tok},
+                    follow_redirects=True
+                )
                 js_urls = re.findall(r"https://abs\.twimg\.com/responsive-web/client-web[^\"']+/main\.[^\"']+\.js", r_home.text)
                 if js_urls:
                     r_js = await client.get(js_urls[0])
@@ -1168,7 +1173,7 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                 "user-agent": user_agent
             }
             async with httpx.AsyncClient(timeout=25.0) as client:
-                qid = await _get_create_tweet_qid(client)
+                qid = await _get_create_tweet_qid(client, auth_tok, ct0_tok)
                 payload = {
                     "variables": {
                         "tweet_text": text_body,
