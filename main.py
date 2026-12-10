@@ -1163,68 +1163,17 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
             ct0_tok = await ensure_ct0(auth_tok, ct0_tok)
             if not ct0_tok:
                 return False, "ct0 token missing/expired", False
-            bearer = "AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA"
-            headers = {
-                "authorization": f"Bearer {bearer}",
-                "x-csrf-token": ct0_tok,
-                "x-twitter-auth-type": "OAuth2Session",
-                "x-twitter-active-user": "yes",
-                "content-type": "application/json",
-                "user-agent": user_agent
-            }
-            async with httpx.AsyncClient(timeout=25.0) as client:
-                qid = await _get_create_tweet_qid(client, auth_tok, ct0_tok)
-                payload = {
-                    "variables": {
-                        "tweet_text": text_body,
-                        "attachment_url": quote_url,
-                        "dark_request": False,
-                        "media": {"media_entities": [], "possibly_sensitive": False},
-                        "semantic_annotation_ids": []
-                    },
-                    "features": {
-                        "communities_web_enable_tweet_community_results_fetch": True,
-                        "c9s_tweet_anatomy_moderator_badge_enabled": True,
-                        "tweetypie_unmention_optimization_enabled": True,
-                        "responsive_web_edit_tweet_api_enabled": True,
-                        "graphql_is_translatable_rweb_tweet_is_translatable_enabled": True,
-                        "view_counts_everywhere_api_enabled": True,
-                        "longform_notetweets_consumption_enabled": True,
-                        "responsive_web_twitter_article_tweet_consumption_enabled": True,
-                        "tweet_awards_web_tipping_enabled": False,
-                        "creator_subscriptions_quote_tweet_preview_enabled": False,
-                        "longform_notetweets_rich_text_read_enabled": True,
-                        "longform_notetweets_inline_media_enabled": True,
-                        "articles_preview_enabled": True,
-                        "rweb_video_timestamps_enabled": True,
-                        "rweb_tipjar_consumption_enabled": True,
-                        "responsive_web_graphql_exclude_directive_enabled": True,
-                        "verified_phone_label_enabled": False,
-                        "freedom_of_speech_not_reach_fetch_enabled": True,
-                        "standardized_nudges_misinfo": True,
-                        "tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled": True,
-                        "responsive_web_graphql_skip_user_profile_image_extensions_enabled": False,
-                        "responsive_web_graphql_timeline_navigation_enabled": True,
-                        "responsive_web_enhance_cards_enabled": False
-                    },
-                    "queryId": qid
-                }
-                r = await client.post(
-                    f"https://x.com/i/api/graphql/{qid}/CreateTweet",
-                    headers=headers,
-                    cookies={"auth_token": auth_tok, "ct0": ct0_tok},
-                    json=payload
-                )
-                if r.status_code == 200:
-                    data = r.json()
-                    if data.get("errors"):
-                        err_msg = str(data["errors"][0].get("message", "Twitter API error"))[:140]
-                        is_susp = any(k in err_msg.lower() for k in ["suspend", "locked", "326", "64"])
-                        return False, err_msg, is_susp
-                    return True, "200 OK", False
-                err_txt = f"HTTP {r.status_code}: {r.text[:140]}"
-                is_susp = r.status_code in (401, 403) and any(k in r.text.lower() for k in ["suspend", "locked", "326", "64"])
-                return False, err_txt, is_susp
+            try:
+                from twikit import Client as TwikitClient
+                tw_client = TwikitClient("en-US")
+                tw_client.http.headers["user-agent"] = user_agent
+                tw_client.set_cookies({"auth_token": auth_tok, "ct0": ct0_tok})
+                await tw_client.create_tweet(text=text_body, attachment_url=quote_url)
+                return True, "200 OK", False
+            except Exception as tw_err:
+                err_msg = str(tw_err)[:160]
+                is_susp = any(k in err_msg.lower() for k in ["suspend", "locked", "326", "64"])
+                return False, err_msg, is_susp
 
         tw_posted = []
         tw_failed = []
