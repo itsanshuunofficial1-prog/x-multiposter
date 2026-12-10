@@ -2866,20 +2866,23 @@ async def bulk_start_accounts(
             tw_cookies_raw = raw_line
             if "\t" in raw_line:
                 parts = raw_line.split("\t")
-                if len(parts) >= 4:
-                    tw_email = parts[0].strip()
-                    tw_uname = parts[1].strip().lstrip("@")
-                    tw_password = parts[2].strip()
-                    tw_cookies_raw = parts[3].strip().strip('"').replace('""', '"')
-                elif len(parts) == 2:
-                    tw_uname = parts[0].strip().lstrip("@")
-                    tw_cookies_raw = parts[1].strip().strip('"').replace('""', '"')
+            else:
+                parts = re.split(r"\s+", raw_line, maxsplit=3)
+            if len(parts) >= 4:
+                tw_email = parts[0].strip()
+                tw_uname = parts[1].strip().lstrip("@")
+                tw_password = parts[2].strip()
+                tw_cookies_raw = parts[3].strip().strip('"').replace('""', '"')
+            elif len(parts) == 2:
+                tw_uname = parts[0].strip().lstrip("@")
+                tw_cookies_raw = parts[1].strip().strip('"').replace('""', '"')
             parsed_u, tw_auth_token, tw_ct0 = parse_twitter_credentials(tw_cookies_raw, fallback_username=tw_uname)
             tw_uname = tw_uname or parsed_u
             if not tw_auth_token or not tw_uname:
                 failed += 1
                 continue
-            tw_ct0 = await ensure_ct0(tw_auth_token, tw_ct0)
+            if not tw_ct0:
+                tw_ct0 = await ensure_ct0(tw_auth_token, tw_ct0)
             cred_json = json.dumps({
                 "username": tw_uname,
                 "email": tw_email,

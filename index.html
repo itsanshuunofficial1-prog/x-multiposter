@@ -2805,10 +2805,16 @@
       const msg = document.getElementById('bulkMsgInsideAdd');
 
       btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Starting 1-Click Activation...';
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Connecting Accounts...';
       progressArea.classList.remove('hidden');
       msg.classList.add('hidden');
-      logTerminal.innerHTML = '<p class="text-blue-400">⚡ 1-Click Instagram ➔ Threads Bulk Activator engine shuru ho raha hai...</p>';
+      if (selectedAddPlatform === 'twitter') {
+        statusText.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[10px]"></i> Connecting Twitter (X) accounts...';
+        logTerminal.innerHTML = '<p class="text-sky-400">🐦 Twitter (X) Bulk Importer shuru ho raha hai...</p>';
+      } else {
+        statusText.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[10px]"></i> Verifying Bluesky accounts...';
+        logTerminal.innerHTML = '<p class="text-sky-400">🦋 Bluesky Bulk Importer shuru ho raha hai...</p>';
+      }
 
       const formData = new FormData();
       formData.append('token', activeToken);
@@ -2827,12 +2833,24 @@
         const data = await res.json();
 
         if (data.success) {
-          statusText.className = 'font-bold text-amber-300 flex items-center gap-1.5';
-          statusText.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[10px]"></i> Auto-detecting &amp; activating accounts...';
-          countsText.innerText = `0 / ${data.total}`;
+          if (selectedAddPlatform === 'twitter') {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-bolt text-amber-300 text-xs"></i> <span>⚡ 1-Click Auto-Detect &amp; Activate All Accounts</span>';
+            statusText.className = 'font-bold text-emerald-400 flex items-center gap-1.5';
+            statusText.innerHTML = '<i class="fa-solid fa-check-circle text-[10px]"></i> Twitter Bulk Import Complete!';
+            countsText.innerText = `${data.added || 0} / ${data.total || 0}`;
+            logTerminal.innerHTML += `<p class="text-emerald-400">✅ ${data.message}</p>`;
+            msg.className = 'text-xs py-2 px-3 rounded-xl bg-emerald-950/70 border border-emerald-800/50 text-emerald-200 block';
+            msg.innerText = data.message;
+            loadAccounts();
+          } else {
+            statusText.className = 'font-bold text-amber-300 flex items-center gap-1.5';
+            statusText.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[10px]"></i> Auto-detecting &amp; activating accounts...';
+            countsText.innerText = `0 / ${data.total}`;
 
-          if (bulkInsideAddTimer) clearInterval(bulkInsideAddTimer);
-          bulkInsideAddTimer = setInterval(pollBulkImportStatusInsideAdd, 1500);
+            if (bulkInsideAddTimer) clearInterval(bulkInsideAddTimer);
+            bulkInsideAddTimer = setInterval(pollBulkImportStatusInsideAdd, 1500);
+          }
         } else {
           btn.disabled = false;
           btn.innerHTML = '<i class="fa-solid fa-bolt text-amber-300 text-xs"></i> <span>⚡ 1-Click Auto-Detect &amp; Activate All Accounts</span>';
