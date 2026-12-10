@@ -2438,6 +2438,41 @@ async def bluesky_engage_post(handle: str, app_password: str, subject_uri: str, 
     except Exception:
         return False
 
+def parse_twitter_credentials(raw_cookies: str, fallback_username: str = ""):
+    """Extract (username, auth_token, ct0) from cookie header, JSON, or raw string."""
+    raw = (raw_cookies or "").strip()
+    uname = (fallback_username or "").strip().lstrip("@")
+    auth_tok = ""
+    ct0_tok = ""
+    if raw.startswith("[") or raw.startswith("{"):
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, list):
+                for item in parsed:
+                    if isinstance(item, dict):
+                        n = str(item.get("name", "")).lower()
+                        v = str(item.get("value", "")).strip()
+                        if n == "auth_token":
+                            auth_tok = v
+                        elif n == "ct0":
+                            ct0_tok = v
+            elif isinstance(parsed, dict):
+                auth_tok = str(parsed.get("auth_token", "") or parsed.get("token", "")).strip()
+                ct0_tok = str(parsed.get("ct0", "")).strip()
+        except Exception:
+            pass
+    if not auth_tok:
+        m = re.search(r"auth_token=([a-fA-F0-9]{30,64})", raw)
+        if m:
+            auth_tok = m.group(1)
+    if not ct0_tok:
+        m2 = re.search(r"ct0=([a-fA-F0-9]{30,200})", raw)
+        if m2:
+            ct0_tok = m2.group(1)
+    if not auth_tok and re.fullmatch(r"[a-fA-F0-9]{36,45}", raw):
+        auth_tok = raw
+    return uname, auth_tok, ct0_tok
+
 @app.post("/api/accounts/add")
 async def add_account(
     request: Request,
