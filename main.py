@@ -1139,6 +1139,21 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
             ("OnePlus 12", "Mozilla/5.0 (Linux; Android 14; CPH2581) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.6367.179 Mobile Safari/537.36"),
         ]
 
+        _LIVE_CREATE_TWEET_QID = ["Si1e4sB8Z50_gE66zL-s6w"]
+
+        async def _get_create_tweet_qid(client: httpx.AsyncClient) -> str:
+            try:
+                r_home = await client.get("https://x.com", headers={"user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"})
+                js_urls = re.findall(r"https://abs\.twimg\.com/responsive-web/client-web[^\"']+/main\.[^\"']+\.js", r_home.text)
+                if js_urls:
+                    r_js = await client.get(js_urls[0])
+                    m_qid = re.search(r'queryId:"([^"]+)",operationName:"CreateTweet"', r_js.text)
+                    if m_qid:
+                        _LIVE_CREATE_TWEET_QID[0] = m_qid.group(1)
+            except Exception:
+                pass
+            return _LIVE_CREATE_TWEET_QID[0]
+
         async def _publish_twitter_quote(auth_tok: str, ct0_tok: str, text_body: str, quote_url: str, user_agent: str):
             ct0_tok = await ensure_ct0(auth_tok, ct0_tok)
             if not ct0_tok:
@@ -1152,44 +1167,45 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                 "content-type": "application/json",
                 "user-agent": user_agent
             }
-            payload = {
-                "variables": {
-                    "tweet_text": text_body,
-                    "attachment_url": quote_url,
-                    "dark_request": False,
-                    "media": {"media_entities": [], "possibly_sensitive": False},
-                    "semantic_annotation_ids": []
-                },
-                "features": {
-                    "communities_web_enable_tweet_community_results_fetch": True,
-                    "c9s_tweet_anatomy_moderator_badge_enabled": True,
-                    "tweetypie_unmention_optimization_enabled": True,
-                    "responsive_web_edit_tweet_api_enabled": True,
-                    "graphql_is_translatable_rweb_tweet_is_translatable_enabled": True,
-                    "view_counts_everywhere_api_enabled": True,
-                    "longform_notetweets_consumption_enabled": True,
-                    "responsive_web_twitter_article_tweet_consumption_enabled": True,
-                    "tweet_awards_web_tipping_enabled": False,
-                    "creator_subscriptions_quote_tweet_preview_enabled": False,
-                    "longform_notetweets_rich_text_read_enabled": True,
-                    "longform_notetweets_inline_media_enabled": True,
-                    "articles_preview_enabled": True,
-                    "rweb_video_timestamps_enabled": True,
-                    "rweb_tipjar_consumption_enabled": True,
-                    "responsive_web_graphql_exclude_directive_enabled": True,
-                    "verified_phone_label_enabled": False,
-                    "freedom_of_speech_not_reach_fetch_enabled": True,
-                    "standardized_nudges_misinfo": True,
-                    "tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled": True,
-                    "responsive_web_graphql_skip_user_profile_image_extensions_enabled": False,
-                    "responsive_web_graphql_timeline_navigation_enabled": True,
-                    "responsive_web_enhance_cards_enabled": False
-                },
-                "queryId": "Si1e4sB8Z50_gE66zL-s6w"
-            }
             async with httpx.AsyncClient(timeout=25.0) as client:
+                qid = await _get_create_tweet_qid(client)
+                payload = {
+                    "variables": {
+                        "tweet_text": text_body,
+                        "attachment_url": quote_url,
+                        "dark_request": False,
+                        "media": {"media_entities": [], "possibly_sensitive": False},
+                        "semantic_annotation_ids": []
+                    },
+                    "features": {
+                        "communities_web_enable_tweet_community_results_fetch": True,
+                        "c9s_tweet_anatomy_moderator_badge_enabled": True,
+                        "tweetypie_unmention_optimization_enabled": True,
+                        "responsive_web_edit_tweet_api_enabled": True,
+                        "graphql_is_translatable_rweb_tweet_is_translatable_enabled": True,
+                        "view_counts_everywhere_api_enabled": True,
+                        "longform_notetweets_consumption_enabled": True,
+                        "responsive_web_twitter_article_tweet_consumption_enabled": True,
+                        "tweet_awards_web_tipping_enabled": False,
+                        "creator_subscriptions_quote_tweet_preview_enabled": False,
+                        "longform_notetweets_rich_text_read_enabled": True,
+                        "longform_notetweets_inline_media_enabled": True,
+                        "articles_preview_enabled": True,
+                        "rweb_video_timestamps_enabled": True,
+                        "rweb_tipjar_consumption_enabled": True,
+                        "responsive_web_graphql_exclude_directive_enabled": True,
+                        "verified_phone_label_enabled": False,
+                        "freedom_of_speech_not_reach_fetch_enabled": True,
+                        "standardized_nudges_misinfo": True,
+                        "tweet_with_visibility_results_prefer_gql_limited_actions_policy_enabled": True,
+                        "responsive_web_graphql_skip_user_profile_image_extensions_enabled": False,
+                        "responsive_web_graphql_timeline_navigation_enabled": True,
+                        "responsive_web_enhance_cards_enabled": False
+                    },
+                    "queryId": qid
+                }
                 r = await client.post(
-                    "https://x.com/i/api/graphql/Si1e4sB8Z50_gE66zL-s6w/CreateTweet",
+                    f"https://x.com/i/api/graphql/{qid}/CreateTweet",
                     headers=headers,
                     cookies={"auth_token": auth_tok, "ct0": ct0_tok},
                     json=payload
