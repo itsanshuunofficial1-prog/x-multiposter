@@ -4326,6 +4326,68 @@ async def twitter_delete_last_endpoint(request: Request, token: str = Form(""), 
     asyncio.create_task(_delete_worker())
     return {"success": True, "message": "Twitter last post delete background me shuru ho gaya hai!"}
 
+@app.post("/api/autopilot/twitter-update-bio")
+async def twitter_update_bio_endpoint(
+    request: Request,
+    token: str = Form(""),
+    pin: str = Form(""),
+    bio_url: str = Form("https://midnightclipshub.blogspot.com")
+):
+    user = resolve_user(request, token, pin)
+    if not user:
+        return JSONResponse(status_code=401, content={"success": False, "message": "Unauthorized"})
+
+    clean_url = (bio_url or "https://midnightclipshub.blogspot.com").strip()
+
+    async def _bio_worker():
+        accounts = get_saved_accounts(user)
+        twitter_accs = [a for a in accounts if a.get("platform") == "twitter"]
+        cookies_dir = get_user_cookies_dir(user)
+        bearer = "AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA"
+        add_autopilot_log(f"🔗 Twitter Bio Update: {len(twitter_accs)} accounts par {clean_url} lagaya ja raha hai...", "info", username=user)
+        updated = 0
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            for acc in twitter_accs:
+                u_name = acc.get("username", "")
+                c_file = cookies_dir / f"tw_{u_name}.json"
+                if not c_file.exists():
+                    c_file = cookies_dir / f"{u_name}.json"
+                if not c_file.exists():
+                    continue
+                try:
+                    with open(c_file, "r", encoding="utf-8") as cf:
+                        cdata = json.load(cf)
+                    auth_tok = cdata.get("auth_token", "")
+                    ct0_tok = await ensure_ct0(auth_tok, cdata.get("ct0", ""))
+                    if not auth_tok or not ct0_tok:
+                        continue
+                    r = await client.post(
+                        "https://x.com/i/api/1.1/account/update_profile.json",
+                        headers={
+                            "authorization": f"Bearer {bearer}",
+                            "x-csrf-token": ct0_tok,
+                            "x-twitter-auth-type": "OAuth2Session",
+                            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+                        },
+                        cookies={"auth_token": auth_tok, "ct0": ct0_tok},
+                        data={
+                            "url": clean_url,
+                            "description": f"🔥 Exclusive 18+ Videos & Clips 👉 {clean_url}"
+                        }
+                    )
+                    if r.status_code == 200:
+                        updated += 1
+                        add_autopilot_log(f"  └─ 🔗 @{u_name}: Bio & Link update ho gaya!", "success", username=user)
+                    else:
+                        add_autopilot_log(f"  └─ ❌ @{u_name} bio error: HTTP {r.status_code}", "error", username=user)
+                except Exception as e:
+                    add_autopilot_log(f"  └─ ❌ @{u_name} bio error: {str(e)[:80]}", "error", username=user)
+                await asyncio.sleep(2.0)
+        add_autopilot_log(f"🔗 Bio Update Summary: {updated}/{len(twitter_accs)} accounts updated.", "info", username=user)
+
+    asyncio.create_task(_bio_worker())
+    return {"success": True, "message": f"Twitter Bio Link update ({clean_url}) background me shuru ho gaya hai!"}
+
 @app.get("/api/autopilot/logs")
 async def get_autopilot_logs_endpoint(request: Request, token: str = "", pin: str = ""):
     user = resolve_user(request, token, pin)

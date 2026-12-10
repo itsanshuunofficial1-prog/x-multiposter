@@ -1015,6 +1015,9 @@
                   🗑️ Delete Last Post
                 </button>
               </div>
+              <button type="button" onclick="updateTwitterBioLinks()" class="w-full py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold transition">
+                🔗 Update Bio Link (midnightclipshub.blogspot.com)
+              </button>
             </div>
           </div>
 
@@ -4287,6 +4290,24 @@
         const res = await fetch('/api/autopilot/twitter-delete-last', { method: 'POST', body: fd });
         const data = await res.json();
         alert(data.message || 'Delete started!');
+        loadAutopilotLogs();
+      } catch (e) {
+        alert('Error: ' + e.message);
+      }
+    }
+
+    async function updateTwitterBioLinks() {
+      const blogEl = document.getElementById('apBlogUrl');
+      const bioUrl = (blogEl && blogEl.value.trim()) ? blogEl.value.trim() : 'https://midnightclipshub.blogspot.com';
+      if (!confirm(`Kya aap sabhi connected Twitter accounts ke bio me ${bioUrl} lagana chahte hain?`)) return;
+      try {
+        const fd = new FormData();
+        fd.append('token', activeToken);
+        fd.append('pin', activePin);
+        fd.append('bio_url', bioUrl);
+        const res = await fetch('/api/autopilot/twitter-update-bio', { method: 'POST', body: fd });
+        const data = await res.json();
+        alert(data.message || 'Bio update started!');
         loadAutopilotLogs();
       } catch (e) {
         alert('Error: ' + e.message);
