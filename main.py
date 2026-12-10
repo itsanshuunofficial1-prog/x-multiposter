@@ -3051,11 +3051,19 @@ async def check_twitter_status(request: Request, token: str = Form(""), pin: str
                     acc["status"] = "active"
                     live_count += 1
                 else:
-                    acc["status"] = "suspended"
-                    suspended_count += 1
+                    body_low = r.text.lower()
+                    if any(k in body_low for k in ["suspend", "locked", '"code":64', '"code": 64', '"code":326', '"code": 326']):
+                        acc["status"] = "suspended"
+                        suspended_count += 1
+                    else:
+                        acc["status"] = "active"
+                        live_count += 1
             except Exception:
-                acc["status"] = "suspended"
-                suspended_count += 1
+                acc["status"] = acc.get("status", "active")
+                if acc["status"] == "suspended":
+                    suspended_count += 1
+                else:
+                    live_count += 1
 
     save_accounts(accounts, user)
     return {"success": True, "live": live_count, "suspended": suspended_count, "accounts": accounts}
