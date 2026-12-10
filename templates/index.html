@@ -974,6 +974,9 @@
                 </div>
                 <input type="checkbox" id="apTargetThreads" checked class="w-4 h-4 accent-sky-500 cursor-pointer">
               </div>
+              <button type="button" onclick="runAutopilotNow('bluesky')" class="w-full py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-xs font-extrabold transition">
+                🦋 Run Bluesky Blast Now
+              </button>
             </div>
 
             <!-- Tab 2: Twitter (X) -->
@@ -995,6 +998,9 @@
                 <textarea id="apTwitterQuoteUrls" rows="3" placeholder="https://x.com/EllaPena8vrh/status/2131006960497811640"
                   class="w-full bg-[#06080d] border border-white/10 rounded-xl p-2.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-sky-500 font-mono custom-scroll"></textarea>
               </div>
+              <button type="button" onclick="runAutopilotNow('twitter')" class="w-full py-2.5 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/40 text-blue-300 text-xs font-extrabold transition">
+                🐦 Run Twitter Quote Blast Now
+              </button>
             </div>
           </div>
 
@@ -4252,16 +4258,20 @@
       }
     }
 
-    async function runAutopilotNow() {
-      if (!confirm('Kya aap abhi turant 1 viral article publish karke sabhi accounts + VIP replies me blast karna chahte hain?')) return;
+    async function runAutopilotNow(platform = '') {
+      const label = platform ? platform.toUpperCase() : 'All Platforms';
+      if (!confirm(`Kya aap abhi turant ${label} par blast chalana chahte hain?`)) return;
       const btn = document.getElementById('apRunNowBtn');
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-xs"></i> Blasting...';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-xs"></i> Blasting...';
+      }
 
       try {
         const formData = new FormData();
         formData.append('token', activeToken);
         formData.append('pin', activePin);
+        formData.append('platform', platform);
         const res = await fetch('/api/autopilot/run-now', {
           method: 'POST',
           body: formData

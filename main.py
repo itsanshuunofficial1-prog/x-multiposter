@@ -922,7 +922,7 @@ async def fetch_bluesky_trending_tags(count: int = 9) -> str:
     random.shuffle(final_tags)
     return " ".join(final_tags)
 
-async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool = False):
+async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool = False, only_platform: Optional[str] = None):
     config = get_autopilot_config(username)
     add_autopilot_log("🤖 Auto-Pilot cycle shuru hua...", "info", username=username)
     
@@ -991,7 +991,7 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
     target_bluesky_enabled = config.get("target_bluesky", True)
     bluesky_accs = [a for a in accounts if a.get("platform") == "bluesky"]
 
-    if target_bluesky_enabled and bluesky_accs:
+    if (only_platform in (None, "bluesky")) and target_bluesky_enabled and bluesky_accs:
         def _apply_random_unicode_font(txt: str) -> str:
             styles = [
                 None,  # Normal
@@ -1121,7 +1121,7 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
     twitter_quote_urls = [u.strip() for u in twitter_quote_raw.splitlines() if u.strip().startswith("http")]
     twitter_accs = [a for a in accounts if a.get("platform") == "twitter"]
 
-    if target_twitter_enabled and twitter_accs and twitter_quote_urls:
+    if (only_platform in (None, "twitter")) and target_twitter_enabled and twitter_accs and twitter_quote_urls:
         total_tw = len(twitter_accs)
         add_autopilot_log(f"🐦 Twitter Auto-Quote: {total_tw} accounts par {len(twitter_quote_urls)} Video Card URL(s) quote start ho raha hai...", "info", username=username)
         cookies_dir = get_user_cookies_dir(username)
@@ -4283,12 +4283,14 @@ async def save_autopilot_endpoint(
     return {"success": True, "message": f"Auto-Pilot settings save ho gayi! (Status: {status_str})"}
 
 @app.post("/api/autopilot/run-now")
-async def run_autopilot_now_endpoint(request: Request, token: str = Form(""), pin: str = Form("")):
+async def run_autopilot_now_endpoint(request: Request, token: str = Form(""), pin: str = Form(""), platform: str = Form("")):
     user = resolve_user(request, token, pin)
     if not user:
         return JSONResponse(status_code=401, content={"success": False, "message": "Unauthorized"})
-    asyncio.create_task(execute_autopilot_cycle(user))
-    return {"success": True, "message": f"@{user} ka Auto-Pilot cycle background me shuru ho gaya hai!"}
+    plat = (platform or "").strip().lower() or None
+    asyncio.create_task(execute_autopilot_cycle(user, only_platform=plat))
+    label = f" ({plat.upper()})" if plat else ""
+    return {"success": True, "message": f"@{user} ka Auto-Pilot{label} cycle background me shuru ho gaya hai!"}
 
 @app.get("/api/autopilot/logs")
 async def get_autopilot_logs_endpoint(request: Request, token: str = "", pin: str = ""):
