@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html>
+<html b:css='false' b:defaultwidgetversion='2' b:layoutsVersion='3' b:responsive='true' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
+<head>
+  <meta charset='UTF-8'/>
+  <meta content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no' name='viewport'/>
+  <title><data:blog.pageTitle/></title>
+  <b:skin><![CDATA[
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: #07070c; color: #f8fafc; min-height: 100vh; }
+    a { text-decoration: none; color: inherit; }
+    .topbar { background: rgba(12, 12, 20, 0.95); border-bottom: 1px solid rgba(255,255,255,0.08); padding: 12px 16px; position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; }
+    .brand { font-size: 18px; font-weight: 900; letter-spacing: -0.5px; display: flex; align-items: center; gap: 8px; }
+    .brand span { background: linear-gradient(90deg, #ef4444, #f59e0b); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .live-pill { background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #f87171; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 99px; }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 16px; }
+    .player-card { position: relative; border-radius: 16px; overflow: hidden; background: #111; border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 20px 40px rgba(0,0,0,0.7); margin-bottom: 20px; cursor: pointer; display: block; }
+    .blur-thumb { width: 100%; height: 240px; object-fit: cover; filter: blur(14px) brightness(0.75); transform: scale(1.08); display: block; }
+    .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(0,0,0,0.25); }
+    .play-btn { width: 68px; height: 68px; border-radius: 50%; background: rgba(239, 68, 68, 0.92); border: 3px solid #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 30px rgba(239,68,68,0.85); }
+    .play-tri { width: 0; height: 0; margin-left: 5px; border-top: 13px solid transparent; border-bottom: 13px solid transparent; border-left: 22px solid #fff; }
+    .cta-pill { background: rgba(0,0,0,0.85); color: #fff; font-size: 12px; font-weight: 800; padding: 6px 14px; border-radius: 99px; border: 1px solid rgba(255,255,255,0.2); }
+    .badge-top { position: absolute; top: 12px; left: 12px; background: rgba(0,0,0,0.8); color: #4ade80; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 6px; }
+    .badge-dur { position: absolute; bottom: 12px; right: 12px; background: rgba(0,0,0,0.88); color: #fff; font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 6px; font-family: monospace; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 14px; }
+    .mini-card { position: relative; border-radius: 12px; overflow: hidden; background: #12121a; border: 1px solid rgba(255,255,255,0.1); display: block; }
+    .mini-thumb { width: 100%; height: 140px; object-fit: cover; filter: blur(11px) brightness(0.75); transform: scale(1.08); display: block; }
+    .mini-info { padding: 10px; font-size: 12px; font-weight: 700; color: #e2e8f0; }
+    .watch-btn { display: block; width: 100%; text-align: center; background: linear-gradient(135deg, #ef4444, #d97706); color: #fff; font-weight: 900; padding: 14px; border-radius: 12px; font-size: 15px; margin: 14px 0; box-shadow: 0 10px 25px rgba(239,68,68,0.4); }
+  ]]></b:skin>
+</head>
+<body>
+  <header class='topbar'>
+    <a class='brand' expr:href='data:blog.homepageUrl'>🔥 <span><data:blog.title/></span></a>
+    <span class='live-pill'>● 18+ HD STREAM</span>
+  </header>
+
+  <main class='wrap'>
+    <!-- Main Featured Blurred Video Card (Redirects to Adsterra) -->
+    <a class='player-card' href='https://auctionr.org/4/ac432ecf11ec96f14c3bd44473ca1ec9' rel='nofollow noopener' target='_blank'>
+      <img alt='Exclusive Clip' class='blur-thumb' src='https://images.unsplash.com/photo-1517841905240-472988babdf9?w=800&amp;q=80'/>
+      <span class='badge-top'>● 14.8K Watching Now</span>
+      <span class='badge-dur'>▶ 12:48 HD</span>
+      <div class='overlay'>
+        <div class='play-btn'><div class='play-tri'/></div>
+        <span class='cta-pill'>🔒 Tap to Unblur &amp; Watch Full Video</span>
+      </div>
+    </a>
+
+    <a class='watch-btn' href='https://auctionr.org/4/ac432ecf11ec96f14c3bd44473ca1ec9' rel='nofollow noopener' target='_blank'>
+      ▶ WATCH FULL UNCUT VIDEO (1080p HD)
+    </a>
+
+    <!-- Trending Blurred Grid -->
+    <div class='grid'>
+      <a class='mini-card' href='https://auctionr.org/4/ac432ecf11ec96f14c3bd44473ca1ec9' rel='nofollow noopener' target='_blank'>
+        <img alt='Clip 1' class='mini-thumb' src='https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&amp;q=80'/>
+        <span class='badge-dur'>09:34</span>
+        <div class='mini-info'>Leaked Late Night Stream Clip 👀</div>
+      </a>
+      <a class='mini-card' href='https://auctionr.org/4/ac432ecf11ec96f14c3bd44473ca1ec9' rel='nofollow noopener' target='_blank'>
+        <img alt='Clip 2' class='mini-thumb' src='https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=500&amp;q=80'/>
+        <span class='badge-dur'>15:12</span>
+        <div class='mini-info'>She Forgot Camera Was On 😱</div>
+      </a>
+    </div>
+
+    <b:section id='main' showaddelement='yes'>
+      <b:widget id='Blog1' locked='true' title='Blog Posts' type='Blog'/>
+    </b:section>
+  </main>
+</body>
+</html>
