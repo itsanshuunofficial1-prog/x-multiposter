@@ -3077,6 +3077,21 @@ async def clean_suspended_accounts(
     for acc in accounts:
         uname = acc.get("username", "")
         plat = acc.get("platform", "threads")
+        if plat == "twitter":
+            tw_cookie = cookies_dir / f"tw_{uname}.json"
+            if not tw_cookie.exists():
+                tw_cookie = cookies_dir / f"{uname}.json"
+            if not tw_cookie.exists() or acc.get("status") == "suspended":
+                removed_accounts.append({"username": uname, "reason": "Twitter account suspended/missing"})
+                if tw_cookie.exists():
+                    try:
+                        tw_cookie.unlink()
+                    except Exception:
+                        pass
+            else:
+                active_accounts.append(acc)
+            continue
+
         cookie_path = cookies_dir / f"{uname}.json"
         if not cookie_path.exists():
             cookie_path = COOKIES_DIR / f"{uname}.json"
