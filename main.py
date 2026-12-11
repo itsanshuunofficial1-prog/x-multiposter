@@ -2918,6 +2918,10 @@ async def bulk_start_accounts(
                     failed += 1
                     errors.append(f"Line {idx_line} (@{tw_uname}): ct0 token missing/expired")
                     continue
+                if any(acc.get("username", "").lower() == tw_uname.lower() and acc.get("platform") == "twitter" for acc in accounts):
+                    failed += 1
+                    errors.append(f"Line {idx_line} (@{tw_uname}): Already imported")
+                    continue
                 try:
                     from twikit import Client as TwikitClient
                     tw_client = TwikitClient("en-US")
