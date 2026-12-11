@@ -1118,8 +1118,8 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
     twitter_accs = [a for a in accounts if a.get("platform") == "twitter"]
 
     ist_hour = (datetime.utcnow() + timedelta(hours=5, minutes=30)).hour
-    if (only_platform is None) and (1 <= ist_hour < 7) and target_twitter_enabled and twitter_accs:
-        add_autopilot_log("😴 Twitter Human Sleep Window (1 AM – 7 AM IST): Accounts rest kar rahe hain.", "info", username=username)
+    if (only_platform is None) and (1 <= ist_hour < 5) and target_twitter_enabled and twitter_accs:
+        add_autopilot_log("😴 Twitter Human Sleep Window (1 AM – 5 AM IST): Accounts rest kar rahe hain.", "info", username=username)
     elif (only_platform in (None, "twitter")) and target_twitter_enabled and twitter_accs and twitter_quote_urls:
         total_tw = len(twitter_accs)
         add_autopilot_log(f"🐦 Twitter Auto-Quote: {total_tw} accounts par {len(twitter_quote_urls)} Video Card URL(s) quote start ho raha hai...", "info", username=username)
