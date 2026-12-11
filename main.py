@@ -1187,7 +1187,7 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                     await tw_client.create_tweet(text=text_body, attachment_url=quote_url)
                     res_msg = "200 OK (Quote)"
 
-                # Human-like warmup: 1 random like + 1 reply on viral/ForYou tweet
+                # Human-like warmup: 1 random like + 1 reply + follow on viral/ForYou tweet
                 try:
                     timeline = await tw_client.get_timeline(count=5)
                     if timeline:
@@ -1195,6 +1195,8 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                         await tw_client.favorite_tweet(t_pick.id)
                         if random.random() < 0.6:
                             await tw_client.create_tweet(text=random.choice(WARMUP_REPLIES), reply_to=t_pick.id)
+                        if random.random() < 0.5 and getattr(t_pick, "user", None) and getattr(t_pick.user, "id", None):
+                            await tw_client.follow_user(t_pick.user.id)
                 except Exception:
                     pass
                 return True, res_msg, False
@@ -1207,6 +1209,7 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
         tw_failed = []
         accounts_updated = False
 
+        random.shuffle(twitter_accs)
         for idx, acc in enumerate(twitter_accs):
             u_name = acc.get("username", "")
             remaining = total_tw - idx - 1
