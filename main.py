@@ -1180,7 +1180,9 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                 cookies_to_set["auth_token"] = auth_tok
                 cookies_to_set["ct0"] = ct0_tok
                 tw_client.set_cookies(cookies_to_set)
-                if mode == "repost":
+                if mode == "warmup_only":
+                    res_msg = "200 OK (Warmup)"
+                elif mode == "repost":
                     m_tid = re.search(r"/status/(\d+)", quote_url)
                     if not m_tid:
                         return False, "Invalid Tweet URL (no status ID)", False
@@ -1258,8 +1260,26 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                     "What the hell?'🫡"
                 ]
                 tw_text = TW_CAPTION_POOL[(idx + random.randint(0, len(TW_CAPTION_POOL) - 1)) % len(TW_CAPTION_POOL)]
+                today_str = (datetime.utcnow() + timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d")
+                if not acc.get("added_ts"):
+                    acc["added_ts"] = time.time()
+                    accounts_updated = True
+                age_days = (time.time() - float(acc["added_ts"])) / 86400.0
+                if acc.get("daily_quotes_date") != today_str:
+                    acc["daily_quotes_date"] = today_str
+                    acc["daily_quotes_count"] = 0
+                    accounts_updated = True
+                max_q = 0 if age_days < 2.0 else (1 if age_days < 3.0 else 3)
+                if acc.get("daily_quotes_count", 0) >= max_q:
+                    ok_w, msg_w, is_susp_w = await _publish_twitter_quote(auth_tok, ct0_tok, tw_text, target_q_url, dev_ua, proxy_url=proxy_url, mode="warmup_only", full_cookies=cdata.get("full_cookies"), cookie_file_path=c_file)
+                    add_autopilot_log(f"  └─ 🌱 @{u_name} [{dev_name}] Warmup-Only (Day {int(age_days)+1}, {acc.get('daily_quotes_count',0)}/{max_q} quotes): Like/Reply/Follow done!", "info", username=username)
+                    await asyncio.sleep(random.uniform(8.0, 15.0))
+                    continue
+
                 ok, msg, is_susp = await _publish_twitter_quote(auth_tok, ct0_tok, tw_text, target_q_url, dev_ua, proxy_url=proxy_url, mode=twitter_mode, full_cookies=cdata.get("full_cookies"), cookie_file_path=c_file)
                 if ok:
+                    acc["daily_quotes_count"] = acc.get("daily_quotes_count", 0) + 1
+                    accounts_updated = True
                     tw_posted.append(u_name)
                     if acc.get("status") != "active":
                         acc["status"] = "active"
