@@ -1,6 +1,7 @@
 fastapi==0.115.12
 uvicorn>=0.28.0
 twikit
+curl_cffi
 twifork
 python-multipart>=0.0.9
 jinja2>=3.1.3

@@ -1168,7 +1168,7 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
 
         twitter_mode = (config.get("twitter_mode") or "quote").strip().lower()
 
-        async def _publish_twitter_quote(auth_tok: str, ct0_tok: str, text_body: str, quote_url: str, user_agent: str, proxy_url: str = "", mode: str = "quote"):
+        async def _publish_twitter_quote(auth_tok: str, ct0_tok: str, text_body: str, quote_url: str, user_agent: str, proxy_url: str = "", mode: str = "quote", full_cookies: Optional[dict] = None, cookie_file_path: Optional[Path] = None):
             ct0_tok = await ensure_ct0(auth_tok, ct0_tok)
             if not ct0_tok:
                 return False, "ct0 token missing/expired", False
@@ -1176,7 +1176,10 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                 from twikit import Client as TwikitClient
                 tw_client = TwikitClient("en-US", proxy=proxy_url) if proxy_url else TwikitClient("en-US")
                 tw_client.http.headers["user-agent"] = user_agent
-                tw_client.set_cookies({"auth_token": auth_tok, "ct0": ct0_tok})
+                cookies_to_set = dict(full_cookies) if isinstance(full_cookies, dict) else {}
+                cookies_to_set["auth_token"] = auth_tok
+                cookies_to_set["ct0"] = ct0_tok
+                tw_client.set_cookies(cookies_to_set)
                 if mode == "repost":
                     m_tid = re.search(r"/status/(\d+)", quote_url)
                     if not m_tid:
@@ -1199,6 +1202,17 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                             await tw_client.follow_user(t_pick.user.id)
                 except Exception:
                     pass
+
+                # Persist updated full session cookies
+                if cookie_file_path and cookie_file_path.exists():
+                    try:
+                        with open(cookie_file_path, "r", encoding="utf-8") as cf_r:
+                            c_obj = json.load(cf_r)
+                        c_obj["full_cookies"] = tw_client.get_cookies()
+                        with open(cookie_file_path, "w", encoding="utf-8") as cf_w:
+                            json.dump(c_obj, cf_w)
+                    except Exception:
+                        pass
                 return True, res_msg, False
             except Exception as tw_err:
                 err_msg = str(tw_err)[:160]
@@ -1244,7 +1258,7 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                     "What the hell?'🫡"
                 ]
                 tw_text = TW_CAPTION_POOL[(idx + random.randint(0, len(TW_CAPTION_POOL) - 1)) % len(TW_CAPTION_POOL)]
-                ok, msg, is_susp = await _publish_twitter_quote(auth_tok, ct0_tok, tw_text, target_q_url, dev_ua, proxy_url=proxy_url, mode=twitter_mode)
+                ok, msg, is_susp = await _publish_twitter_quote(auth_tok, ct0_tok, tw_text, target_q_url, dev_ua, proxy_url=proxy_url, mode=twitter_mode, full_cookies=cdata.get("full_cookies"), cookie_file_path=c_file)
                 if ok:
                     tw_posted.append(u_name)
                     if acc.get("status") != "active":
