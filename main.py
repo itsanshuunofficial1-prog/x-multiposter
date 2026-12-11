@@ -1012,26 +1012,18 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
             trans = str.maketrans(normal_up + normal_lo + normal_dg, up + lo + dg)
             return txt.translate(trans)
 
-        def _build_custom_post_text(link_url: str = "") -> str:
-            rand_letters = "".join(random.choices("abcdefghijklmnopqrstuvwxyz", k=6))
-            rand_digits = "".join(random.choices("0123456789", k=5))
-            e_top = random.choice(["🔞", "🔥", "😈", "💦", "🍑"])
-            e_mid = "".join(random.sample(["🌱", "🥢", "📀", "🍁", "🔥", "⚡", "💎", "🎯", "🌶️", "🍓"], 4))
-            e_bot1 = random.choice(["☄️", "🔥", "⚡", "💥", "🌶️"])
-            e_bot2 = random.choice(["☄️", "🔥", "⚡", "💥", "💦"])
-            body = (
-                f"Code-{rand_letters}{rand_digits}\n"
-                f"سككس عربي مترجم نار خليجي {e_top}\n"
-                f"#معصيتّيَ_رِحّتِي\n"
-                f".,(18)+{e_mid}\n"
-                f"#Sex.\n"
-                f"#nsfw,,,,\n"
-                f"#سـكـــسً,\n"
-                f"Porn, chudai,wata {e_bot1}\n"
-                f"Bokep, xxx, wataa {e_bot2}"
-            )
-            styled = _apply_random_unicode_font(body)
-            return f"{styled}\n{link_url}" if link_url else styled
+        CAPTION_POOL = [
+            "Gen Z shows no mercy, even to their best friends 😂",
+            "Wataa 💯",
+            "Wata 💯",
+            "Delete within 1 hour 🤤",
+            "My situation with my brother 😭",
+            "What the hell?'🫡"
+        ]
+
+        def _build_custom_post_text(link_url: str = "", idx_offset: int = 0) -> str:
+            caption = CAPTION_POOL[(idx_offset + random.randint(0, len(CAPTION_POOL) - 1)) % len(CAPTION_POOL)]
+            return f"{caption}\n{link_url}" if link_url else caption
 
         add_autopilot_log(f"🦋 Bluesky Auto-Blast: Random Font + Arabic/NSFW text + unique Code ({len(bluesky_accs)} profiles active)", "info", username=username)
         post_text = _build_custom_post_text(full_card_url)
@@ -1211,19 +1203,15 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                     add_autopilot_log(f"  └─ 🐦 @{u_name} [{dev_name}] FAILED: auth_token missing ({remaining} bache)", "warning", username=username)
                     continue
                 target_q_url = twitter_quote_urls[idx % len(twitter_quote_urls)]
-                rand_letters = "".join(random.choices("abcdefghijklmnopqrstuvwxyz", k=6))
-                rand_digits = "".join(random.choices("0123456789", k=5))
-                tw_text = (
-                    f"Code-{rand_letters}{rand_digits}\n"
-                    f"سككس عربي مترجم نار خليجي 🔞\n"
-                    f" #معصيتّيَ_رِحّتِي \n"
-                    f".,(18)+🌱🥢📀🍁\n"
-                    f"#Sex.\n"
-                    f"#nsfw,,,,\n"
-                    f"#سـكـــسً,\n"
-                    f"Porn, chudai,wata ☄️\n"
-                    f"Bokep, xxx, wataa ☄️"
-                )
+                TW_CAPTION_POOL = [
+                    "Gen Z shows no mercy, even to their best friends 😂",
+                    "Wataa 💯",
+                    "Wata 💯",
+                    "Delete within 1 hour 🤤",
+                    "My situation with my brother 😭",
+                    "What the hell?'🫡"
+                ]
+                tw_text = TW_CAPTION_POOL[(idx + random.randint(0, len(TW_CAPTION_POOL) - 1)) % len(TW_CAPTION_POOL)]
                 ok, msg, is_susp = await _publish_twitter_quote(auth_tok, ct0_tok, tw_text, target_q_url, dev_ua, mode=twitter_mode)
                 if ok:
                     tw_posted.append(u_name)
