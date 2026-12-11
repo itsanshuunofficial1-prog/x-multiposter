@@ -3110,7 +3110,7 @@ async def check_twitter_status(request: Request, token: str = Form(""), pin: str
                 tw_client = TwikitClient("en-US")
                 tw_client.set_cookies({"auth_token": auth_tok, "ct0": ct0_tok})
                 try:
-                    await tw_client.favorite_tweet("1")
+                    await tw_client.create_tweet(text="")
                 except Exception as fw_err:
                     fw_low = str(fw_err).lower()
                     if any(k in fw_low for k in ["suspend", "unavailable", "locked", "326", "64", "63", "denied"]):
