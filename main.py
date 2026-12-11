@@ -1338,7 +1338,10 @@ def get_index_html() -> str:
 
 @app.get("/", response_class=HTMLResponse)
 async def home_page():
-    return HTMLResponse(content=get_index_html())
+    return HTMLResponse(
+        content=get_index_html(),
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache", "Expires": "0"}
+    )
 
 # ----------------- Multi-User Authentication Endpoints ----------------- #
 
