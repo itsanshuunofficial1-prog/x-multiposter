@@ -2918,6 +2918,19 @@ async def bulk_start_accounts(
                     failed += 1
                     errors.append(f"Line {idx_line} (@{tw_uname}): ct0 token missing/expired")
                     continue
+                try:
+                    from twikit import Client as TwikitClient
+                    tw_client = TwikitClient("en-US")
+                    tw_client.set_cookies({"auth_token": tw_auth_token, "ct0": tw_ct0})
+                    tw_user = await tw_client.get_user_by_screen_name(tw_uname)
+                    if not tw_user or not getattr(tw_user, "id", None):
+                        failed += 1
+                        errors.append(f"Line {idx_line} (@{tw_uname}): Account suspended or unavailable")
+                        continue
+                except Exception as tw_chk_err:
+                    failed += 1
+                    errors.append(f"Line {idx_line} (@{tw_uname}): {str(tw_chk_err)[:90]}")
+                    continue
                 cred_json = json.dumps({
                     "username": tw_uname,
                     "email": tw_email,
