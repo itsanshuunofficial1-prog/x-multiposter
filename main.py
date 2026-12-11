@@ -1220,13 +1220,13 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                         pass
                 return True, res_msg, False
             except Exception as tw_err:
-                err_msg = str(tw_err)[:160]
+                err_msg = (str(tw_err).strip() or repr(tw_err))[:160]
                 if proxy_url and any(k in err_msg.lower() for k in ["proxy", "connect", "timeout", "tunnel"]):
                     try:
                         backup_proxy = random.choice([p for p in PAID_TW_PROXIES if p != proxy_url] or PAID_TW_PROXIES)
                         return await _publish_twitter_quote(auth_tok, ct0_tok, text_body, quote_url, user_agent, proxy_url=backup_proxy, mode=mode, full_cookies=full_cookies, cookie_file_path=cookie_file_path)
                     except Exception as b_err:
-                        err_msg = str(b_err)[:160]
+                        err_msg = f"Proxy/Timeout: {(str(b_err).strip() or repr(b_err))[:140]}"
                 is_susp = any(k in err_msg.lower() for k in ["suspend", "locked", "326", "64"])
                 return False, err_msg, is_susp
 
