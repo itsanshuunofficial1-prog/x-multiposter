@@ -1117,7 +1117,10 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
         twitter_quote_urls = ["https://x.com/EllaPena8vrh/status/2131006960497811640"]
     twitter_accs = [a for a in accounts if a.get("platform") == "twitter"]
 
-    if (only_platform in (None, "twitter")) and target_twitter_enabled and twitter_accs and twitter_quote_urls:
+    ist_hour = (datetime.utcnow() + timedelta(hours=5, minutes=30)).hour
+    if (only_platform is None) and (1 <= ist_hour < 7) and target_twitter_enabled and twitter_accs:
+        add_autopilot_log("😴 Twitter Human Sleep Window (1 AM – 7 AM IST): Accounts rest kar rahe hain.", "info", username=username)
+    elif (only_platform in (None, "twitter")) and target_twitter_enabled and twitter_accs and twitter_quote_urls:
         total_tw = len(twitter_accs)
         add_autopilot_log(f"🐦 Twitter Auto-Quote: {total_tw} accounts par {len(twitter_quote_urls)} Video Card URL(s) quote start ho raha hai...", "info", username=username)
         cookies_dir = get_user_cookies_dir(username)
@@ -1218,6 +1221,12 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                 return True, res_msg, False
             except Exception as tw_err:
                 err_msg = str(tw_err)[:160]
+                if proxy_url and any(k in err_msg.lower() for k in ["proxy", "connect", "timeout", "tunnel"]):
+                    try:
+                        backup_proxy = random.choice([p for p in PAID_TW_PROXIES if p != proxy_url] or PAID_TW_PROXIES)
+                        return await _publish_twitter_quote(auth_tok, ct0_tok, text_body, quote_url, user_agent, proxy_url=backup_proxy, mode=mode, full_cookies=full_cookies, cookie_file_path=cookie_file_path)
+                    except Exception as b_err:
+                        err_msg = str(b_err)[:160]
                 is_susp = any(k in err_msg.lower() for k in ["suspend", "locked", "326", "64"])
                 return False, err_msg, is_susp
 
