@@ -1268,7 +1268,8 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                     "My situation with my brother 😭",
                     "What the hell?'🫡"
                 ]
-                tw_text = TW_CAPTION_POOL[(idx + random.randint(0, len(TW_CAPTION_POOL) - 1)) % len(TW_CAPTION_POOL)]
+                _extra_e = random.choice([" 🔥", " 💯", " 😭", " 😂", " 👀", " ⚡", " 💀", " 🫡", " 🤤", " ✨"])
+                tw_text = f"{TW_CAPTION_POOL[(idx + random.randint(0, len(TW_CAPTION_POOL) - 1)) % len(TW_CAPTION_POOL)]}{_extra_e}"
                 today_str = (datetime.utcnow() + timedelta(hours=5, minutes=30)).strftime("%Y-%m-%d")
                 if not acc.get("added_ts"):
                     acc["added_ts"] = time.time()
