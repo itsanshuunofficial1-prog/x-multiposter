@@ -1279,7 +1279,7 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                     acc["daily_quotes_count"] = 0
                     accounts_updated = True
                 max_q = 0 if age_days < 2.0 else (1 if age_days < 3.0 else 3)
-                if acc.get("daily_quotes_count", 0) >= max_q:
+                if (only_platform is None) and acc.get("daily_quotes_count", 0) >= max_q:
                     ok_w, msg_w, is_susp_w = await _publish_twitter_quote(auth_tok, ct0_tok, tw_text, target_q_url, dev_ua, proxy_url=proxy_url, mode="warmup_only", full_cookies=cdata.get("full_cookies"), cookie_file_path=c_file)
                     add_autopilot_log(f"  └─ 🌱 @{u_name} [{dev_name}] Warmup-Only (Day {int(age_days)+1}, {acc.get('daily_quotes_count',0)}/{max_q} quotes): Like/Reply/Follow done!", "info", username=username)
                     await asyncio.sleep(random.uniform(8.0, 15.0))
