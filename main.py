@@ -3109,7 +3109,12 @@ async def check_twitter_status(request: Request, token: str = Form(""), pin: str
                 from twikit import Client as TwikitClient
                 tw_client = TwikitClient("en-US")
                 tw_client.set_cookies({"auth_token": auth_tok, "ct0": ct0_tok})
-                await tw_client.get_timeline(count=1)
+                try:
+                    await tw_client.favorite_tweet("1")
+                except Exception as fw_err:
+                    fw_low = str(fw_err).lower()
+                    if any(k in fw_low for k in ["suspend", "unavailable", "locked", "326", "64", "63", "denied"]):
+                        raise fw_err
                 acc["status"] = "active"
                 live_count += 1
             except Exception as tw_st_err:
