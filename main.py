@@ -2884,6 +2884,7 @@ async def bulk_start_accounts(
             cookies_dir = get_user_cookies_dir(user)
             added = 0
             failed = 0
+            already_imported = 0
             errors = []
             for idx_line, raw_line in enumerate(lines, start=1):
                 tw_email = ""
@@ -2919,7 +2920,7 @@ async def bulk_start_accounts(
                     errors.append(f"Line {idx_line} (@{tw_uname}): ct0 token missing/expired")
                     continue
                 if any(acc.get("username", "").lower() == tw_uname.lower() and acc.get("platform") == "twitter" for acc in accounts):
-                    failed += 1
+                    already_imported += 1
                     errors.append(f"Line {idx_line} (@{tw_uname}): Already imported")
                     continue
                 try:
@@ -2966,10 +2967,11 @@ async def bulk_start_accounts(
                 "success": True,
                 "total": len(lines),
                 "added": added,
+                "already_imported": already_imported,
                 "failed": failed,
                 "errors": errors,
                 "username": user,
-                "message": f"Twitter Bulk Import: {added} successful, {failed} failed!"
+                "message": f"Twitter Bulk Import: {added} successful, {already_imported} already imported, {failed} suspended/failed!"
             }
 
         except Exception as bulk_exc:
