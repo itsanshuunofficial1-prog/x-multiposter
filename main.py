@@ -3023,33 +3023,27 @@ async def check_twitter_status(request: Request, token: str = Form(""), pin: str
                     acc["status"] = "suspended"
                     suspended_count += 1
                     continue
-                r = await client.get(
-                    "https://x.com/i/api/1.1/account/verify_credentials.json",
-                    headers={
-                        "authorization": f"Bearer {bearer}",
-                        "x-csrf-token": ct0_tok,
-                        "x-twitter-auth-type": "OAuth2Session",
-                        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
-                    },
-                    cookies={"auth_token": auth_tok, "ct0": ct0_tok}
-                )
-                if r.status_code == 200:
+                from twikit import Client as TwikitClient
+                tw_client = TwikitClient("en-US")
+                tw_client.set_cookies({"auth_token": auth_tok, "ct0": ct0_tok})
+                tw_user = await tw_client.get_user_by_screen_name(u_name)
+                if tw_user and getattr(tw_user, "id", None):
                     acc["status"] = "active"
                     live_count += 1
                 else:
-                    body_low = r.text.lower()
-                    if any(k in body_low for k in ["suspend", "locked", '"code":64', '"code": 64', '"code":326', '"code": 326']):
-                        acc["status"] = "suspended"
-                        suspended_count += 1
-                    else:
-                        acc["status"] = "active"
-                        live_count += 1
-            except Exception:
-                acc["status"] = acc.get("status", "active")
-                if acc["status"] == "suspended":
+                    acc["status"] = "suspended"
+                    suspended_count += 1
+            except Exception as tw_st_err:
+                err_low = str(tw_st_err).lower()
+                if any(k in err_low for k in ["suspend", "unavailable", "not found", "locked", "326", "64", "63"]):
+                    acc["status"] = "suspended"
                     suspended_count += 1
                 else:
-                    live_count += 1
+                    acc["status"] = acc.get("status", "active")
+                    if acc["status"] == "suspended":
+                        suspended_count += 1
+                    else:
+                        live_count += 1
 
     save_accounts(accounts, user)
     return {"success": True, "live": live_count, "suspended": suspended_count, "accounts": accounts}
