@@ -2832,6 +2832,8 @@
       progressArea.classList.remove('hidden');
       msg.classList.add('hidden');
       if (selectedAddPlatform === 'twitter') {
+        const totalLines = textVal ? textVal.split(/\r?\n/).filter(l => l.trim() && !l.trim().startsWith('#')).length : 0;
+        countsText.innerText = `0 / ${totalLines}`;
         statusText.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[10px]"></i> Connecting Twitter (X) accounts...';
         logTerminal.innerHTML = '<p class="text-sky-400">🐦 Twitter (X) Bulk Importer shuru ho raha hai...</p>';
       } else {
