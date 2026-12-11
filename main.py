@@ -4401,27 +4401,19 @@ async def twitter_update_bio_endpoint(
                         "🍑 Exclusive private vault — link below"
                     ]
                     bio_text = f"{random.choice(BIO_HOOKS)}\n👇 {clean_url}"[:160]
-                    r = await client.post(
-                        "https://api.x.com/1.1/account/update_profile.json",
-                        headers={
-                            "authorization": f"Bearer {bearer}",
-                            "x-csrf-token": ct0_tok,
-                            "x-twitter-auth-type": "OAuth2Session",
-                            "origin": "https://x.com",
-                            "referer": "https://x.com/settings/profile",
-                            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
-                        },
-                        cookies={"auth_token": auth_tok, "ct0": ct0_tok},
-                        data={
-                            "url": clean_url,
-                            "description": bio_text
-                        }
-                    )
-                    if r.status_code == 200:
-                        updated += 1
-                        add_autopilot_log(f"  └─ 🔗 @{u_name}: Bio & Link update ho gaya!", "success", username=user)
+                    from twikit import Client as TwikitClient
+                    tw_client = TwikitClient("en-US")
+                    tw_client.set_cookies({"auth_token": auth_tok, "ct0": ct0_tok})
+                    if hasattr(tw_client, "update_profile"):
+                        await tw_client.update_profile(description=bio_text, url=clean_url)
                     else:
-                        add_autopilot_log(f"  └─ ❌ @{u_name} bio error: HTTP {r.status_code}", "error", username=user)
+                        await tw_client.post(
+                            "https://api.x.com/1.1/account/update_profile.json",
+                            data={"url": clean_url, "description": bio_text},
+                            headers=tw_client._base_headers
+                        )
+                    updated += 1
+                    add_autopilot_log(f"  └─ 🔗 @{u_name}: Bio & Link update ho gaya!", "success", username=user)
                 except Exception as e:
                     add_autopilot_log(f"  └─ ❌ @{u_name} bio error: {str(e)[:80]}", "error", username=user)
                 await asyncio.sleep(2.0)
