@@ -1159,9 +1159,9 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                 pass
             return _LIVE_CREATE_TWEET_QID[0]
 
-        twitter_mode = (config.get("twitter_mode") or "repost").strip().lower()
+        twitter_mode = (config.get("twitter_mode") or "quote").strip().lower()
 
-        async def _publish_twitter_quote(auth_tok: str, ct0_tok: str, text_body: str, quote_url: str, user_agent: str, mode: str = "repost"):
+        async def _publish_twitter_quote(auth_tok: str, ct0_tok: str, text_body: str, quote_url: str, user_agent: str, mode: str = "quote"):
             ct0_tok = await ensure_ct0(auth_tok, ct0_tok)
             if not ct0_tok:
                 return False, "ct0 token missing/expired", False
