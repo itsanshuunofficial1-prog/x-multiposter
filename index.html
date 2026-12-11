@@ -2332,7 +2332,7 @@
           throw new Error('Failed to load accounts');
         }
         const data = await res.json();
-        const validPlatforms = ['bluesky'];
+        const validPlatforms = ['bluesky', 'twitter'];
         loadedAccounts = (data.accounts || []).filter(acc => acc && validPlatforms.includes(acc.platform));
 
         if (loadedAccounts.length > 0) {
