@@ -2358,7 +2358,13 @@
       }
     }
 
-    async function refreshTwitterStatus(showToast = false) {
+    async function refreshTwitterStatus(showToast = false, btnEl = null) {
+      let origHtml = '';
+      if (btnEl) {
+        origHtml = btnEl.innerHTML;
+        btnEl.disabled = true;
+        btnEl.innerHTML = '<i class="fa-solid fa-rotate fa-spin mr-1"></i>Checking...';
+      }
       try {
         const fd = new FormData();
         fd.append('token', activeToken);
@@ -2371,6 +2377,11 @@
         }
       } catch (e) {
         console.error('Twitter status check error:', e);
+      } finally {
+        if (btnEl && document.body.contains(btnEl)) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = origHtml;
+        }
       }
     }
 
@@ -2442,7 +2453,7 @@
           <div class="p-2.5 rounded-xl bg-[#070a12] border border-blue-500/20 space-y-2">
             <div class="flex items-center justify-between text-[11px] font-bold text-blue-300">
               <span>🐦 Twitter (X) (${twAccs.length}) — 🟢 ${twLiveCount} Live • 🔴 ${twSuspCount} Suspended</span>
-              <button type="button" onclick="refreshTwitterStatus(true)" class="text-[10px] px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-sky-300 transition">
+              <button type="button" onclick="refreshTwitterStatus(true, this)" class="text-[10px] px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-sky-300 transition">
                 <i class="fa-solid fa-rotate mr-1"></i>Refresh
               </button>
             </div>
@@ -2550,7 +2561,7 @@
             <div class="space-y-2">
               <div class="text-xs font-extrabold text-blue-300 flex items-center justify-between">
                 <span>🐦 Twitter (X) (${twAccs.length}) — 🟢 ${twLiveCount} Live • 🔴 ${twSuspCount} Suspended</span>
-                <button type="button" onclick="refreshTwitterStatus(true)" class="text-[11px] px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-sky-300 transition">
+                <button type="button" onclick="refreshTwitterStatus(true, this)" class="text-[11px] px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-sky-300 transition">
                   <i class="fa-solid fa-rotate mr-1"></i>Refresh Status
                 </button>
               </div>
