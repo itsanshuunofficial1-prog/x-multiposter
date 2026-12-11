@@ -1125,41 +1125,56 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
         SPOOFED_TW_DEVICES = [
             ("iPhone 15 Pro", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1"),
             ("Samsung S24 Ultra", "Mozilla/5.0 (Linux; Android 14; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.6422.165 Mobile Safari/537.36"),
+            ("Xiaomi 14 Pro", "Mozilla/5.0 (Linux; Android 14; 23116PN5BC) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.6422.165 Mobile Safari/537.36"),
             ("Windows Chrome", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"),
             ("MacBook Safari", "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15"),
             ("Pixel 8 Pro", "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.6422.113 Mobile Safari/537.36"),
             ("OnePlus 12", "Mozilla/5.0 (Linux; Android 14; CPH2581) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.6367.179 Mobile Safari/537.36"),
         ]
 
-        _LIVE_CREATE_TWEET_QID = ["Si1e4sB8Z50_gE66zL-s6w"]
+        PAID_TW_PROXIES = [
+            "http://5K05CT880J2D:VE1MSDRGFDZB@175.29.135.7:5433",
+            "http://5K05CT880J2D:VE1MSDRGFDZB@37.218.219.8:5433",
+            "http://799JRELTBPAE:F7BQ7D3EQSQA@175.29.133.8:5433",
+            "http://hughmuir2:lisamarie11@pt1.cactussstp.com:81",
+            "http://hughmuir2:lisamarie11@pt1.cactussstp.com:8080",
+            "http://yefprelf:dr2gsmab@pt1.cactussstp.com:81",
+            "http://uncpjndo:w77Ebc0h2A@pt1.cactussstp.com:8080",
+            "http://uncpjndo:w77Ebc0h2A@pt1.cactussstp.com:3129",
+            "http://hughmuir2:lisamarie11@pt1.cactussstp.com:3129",
+            "http://bvmbsmie:shibby2511@pt1.cactussstp.com:81",
+            "http://yefprelf:dr2gsmab@pt1.cactussstp.com:8080",
+            "http://bvmbsmie:shibby2511@pt1.cactussstp.com:3129",
+            "http://uncpjndo:w77Ebc0h2A@pt1.cactussstp.com:81",
+            "http://bvmbsmie:shibby2511@pt1.cactussstp.com:8080",
+            "http://yefprelf:dr2gsmab@pt1.cactussstp.com:3129",
+            "http://hughmuir2:lisamarie11@us4.cactussstp.com:81",
+            "http://uncpjndo:w77Ebc0h2A@us4.cactussstp.com:81",
+            "http://bvmbsmie:shibby2511@us4.cactussstp.com:81",
+            "http://naveed:Qwerty_123ABC@196.244.48.126:12345",
+            "http://naveed:Qwerty_123ABC@196.244.48.26:12345",
+            "http://hughmuir2:lisamarie11@us4.cactussstp.com:8080",
+            "http://g2rTXpNfPdcw2fzGtWKp62yH:nizar1elad2@mx-mex.pvdata.host:8080",
+        ]
 
-        async def _get_create_tweet_qid(client: httpx.AsyncClient, auth_tok: str, ct0_tok: str) -> str:
-            try:
-                r_home = await client.get(
-                    "https://x.com/home",
-                    headers={"user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"},
-                    cookies={"auth_token": auth_tok, "ct0": ct0_tok},
-                    follow_redirects=True
-                )
-                js_urls = re.findall(r"https://abs\.twimg\.com/responsive-web/client-web[^\"']+/main\.[^\"']+\.js", r_home.text)
-                if js_urls:
-                    r_js = await client.get(js_urls[0])
-                    m_qid = re.search(r'queryId:"([^"]+)",operationName:"CreateTweet"', r_js.text)
-                    if m_qid:
-                        _LIVE_CREATE_TWEET_QID[0] = m_qid.group(1)
-            except Exception:
-                pass
-            return _LIVE_CREATE_TWEET_QID[0]
+        WARMUP_REPLIES = [
+            "Wait till the end 😭",
+            "No way this actually happened 💀",
+            "Bro what is this 😂",
+            "Delete this before it blows up 😭",
+            "Check my bio if you know 👀",
+            "Why is nobody talking about this 🫡",
+        ]
 
         twitter_mode = (config.get("twitter_mode") or "quote").strip().lower()
 
-        async def _publish_twitter_quote(auth_tok: str, ct0_tok: str, text_body: str, quote_url: str, user_agent: str, mode: str = "quote"):
+        async def _publish_twitter_quote(auth_tok: str, ct0_tok: str, text_body: str, quote_url: str, user_agent: str, proxy_url: str = "", mode: str = "quote"):
             ct0_tok = await ensure_ct0(auth_tok, ct0_tok)
             if not ct0_tok:
                 return False, "ct0 token missing/expired", False
             try:
                 from twikit import Client as TwikitClient
-                tw_client = TwikitClient("en-US")
+                tw_client = TwikitClient("en-US", proxy=proxy_url) if proxy_url else TwikitClient("en-US")
                 tw_client.http.headers["user-agent"] = user_agent
                 tw_client.set_cookies({"auth_token": auth_tok, "ct0": ct0_tok})
                 if mode == "repost":
@@ -1167,10 +1182,22 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                     if not m_tid:
                         return False, "Invalid Tweet URL (no status ID)", False
                     await tw_client.retweet(m_tid.group(1))
-                    return True, "200 OK (Repost)", False
+                    res_msg = "200 OK (Repost)"
                 else:
                     await tw_client.create_tweet(text=text_body, attachment_url=quote_url)
-                    return True, "200 OK (Quote)", False
+                    res_msg = "200 OK (Quote)"
+
+                # Human-like warmup: 1 random like + 1 reply on viral/ForYou tweet
+                try:
+                    timeline = await tw_client.get_timeline(count=5)
+                    if timeline:
+                        t_pick = random.choice(list(timeline))
+                        await tw_client.favorite_tweet(t_pick.id)
+                        if random.random() < 0.6:
+                            await tw_client.create_tweet(text=random.choice(WARMUP_REPLIES), reply_to=t_pick.id)
+                except Exception:
+                    pass
+                return True, res_msg, False
             except Exception as tw_err:
                 err_msg = str(tw_err)[:160]
                 is_susp = any(k in err_msg.lower() for k in ["suspend", "locked", "326", "64"])
@@ -1185,6 +1212,8 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
             remaining = total_tw - idx - 1
             dev_idx = sum(ord(ch) for ch in u_name) % len(SPOOFED_TW_DEVICES)
             dev_name, dev_ua = SPOOFED_TW_DEVICES[dev_idx]
+            proxy_idx = sum(ord(ch) for ch in u_name) % len(PAID_TW_PROXIES)
+            proxy_url = PAID_TW_PROXIES[proxy_idx]
 
             c_file = cookies_dir / f"tw_{u_name}.json"
             if not c_file.exists():
@@ -1212,7 +1241,7 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                     "What the hell?'🫡"
                 ]
                 tw_text = TW_CAPTION_POOL[(idx + random.randint(0, len(TW_CAPTION_POOL) - 1)) % len(TW_CAPTION_POOL)]
-                ok, msg, is_susp = await _publish_twitter_quote(auth_tok, ct0_tok, tw_text, target_q_url, dev_ua, mode=twitter_mode)
+                ok, msg, is_susp = await _publish_twitter_quote(auth_tok, ct0_tok, tw_text, target_q_url, dev_ua, proxy_url=proxy_url, mode=twitter_mode)
                 if ok:
                     tw_posted.append(u_name)
                     if acc.get("status") != "active":
