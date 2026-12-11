@@ -4392,18 +4392,29 @@ async def twitter_update_bio_endpoint(
                     ct0_tok = await ensure_ct0(auth_tok, cdata.get("ct0", ""))
                     if not auth_tok or not ct0_tok:
                         continue
+                    BIO_HOOKS = [
+                        "🔥 Daily exclusive 18+ clips & viral leaks",
+                        "🔞 Uncut private videos & hot updates",
+                        "😈 Watch full uncensored clips here",
+                        "💋 Secret collection & daily hot drops",
+                        "⚡ Viral 18+ reels & full length videos",
+                        "🍑 Exclusive private vault — link below"
+                    ]
+                    bio_text = f"{random.choice(BIO_HOOKS)}\n👇 {clean_url}"[:160]
                     r = await client.post(
-                        "https://x.com/i/api/1.1/account/update_profile.json",
+                        "https://api.x.com/1.1/account/update_profile.json",
                         headers={
                             "authorization": f"Bearer {bearer}",
                             "x-csrf-token": ct0_tok,
                             "x-twitter-auth-type": "OAuth2Session",
+                            "origin": "https://x.com",
+                            "referer": "https://x.com/settings/profile",
                             "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
                         },
                         cookies={"auth_token": auth_tok, "ct0": ct0_tok},
                         data={
                             "url": clean_url,
-                            "description": f"🔥 Exclusive 18+ Videos & Clips 👉 {clean_url}"
+                            "description": bio_text
                         }
                     )
                     if r.status_code == 200:
