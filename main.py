@@ -1021,9 +1021,16 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
             "What the hell?'🫡"
         ]
 
+        BSKY_TRENDING_HASHTAGS = [
+            "#viral", "#trending", "#fyp", "#memes", "#funny",
+            "#explore", "#video", "#comedy", "#relatable", "#wtf",
+            "#omg", "#reels", "#mustwatch", "#lol", "#crazy",
+        ]
+
         def _build_custom_post_text(link_url: str = "", idx_offset: int = 0) -> str:
             caption = CAPTION_POOL[(idx_offset + random.randint(0, len(CAPTION_POOL) - 1)) % len(CAPTION_POOL)]
-            return f"{caption}\n{link_url}" if link_url else caption
+            tags = " ".join(random.sample(BSKY_TRENDING_HASHTAGS, random.randint(2, 3)))
+            return f"{caption}\n{tags}\n{link_url}" if link_url else f"{caption}\n{tags}"
 
         add_autopilot_log(f"🦋 Bluesky Auto-Blast: Random Font + Arabic/NSFW text + unique Code ({len(bluesky_accs)} profiles active)", "info", username=username)
         post_text = _build_custom_post_text(full_card_url)
@@ -1108,6 +1115,47 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                         await asyncio.sleep(random.uniform(2.5, 6.0))
             if boost_count > 0:
                 add_autopilot_log(f"🚀 Human-Like Booster: {boost_count} natural Likes/Reposts done!", "success", username=username)
+
+        # Safe Trending / Discover Auto-Reply (Option B: Comment + Link for direct clicks)
+        if len(acc_creds) > 0:
+            try:
+                async with httpx.AsyncClient(timeout=15) as _hc:
+                    _resp = await _hc.get(
+                        "https://public.api.bsky.app/xrpc/app.bsky.feed.getFeed",
+                        params={"feed": "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot", "limit": 15}
+                    )
+                _feed_items = _resp.json().get("feed", []) if _resp.status_code == 200 else []
+                _discover_targets = []
+                for _it in _feed_items:
+                    _p = _it.get("post", {})
+                    _u, _c = _p.get("uri"), _p.get("cid")
+                    if _u and _c:
+                        _root = (_it.get("reply") or {}).get("root") or {"uri": _u, "cid": _c}
+                        _discover_targets.append({"root": {"uri": _root["uri"], "cid": _root["cid"]}, "parent": {"uri": _u, "cid": _c}})
+                if _discover_targets:
+                    REPLY_HOOKS = [
+                        "Wait till you see this one 😭👇",
+                        "Same energy ngl 😂👇",
+                        "Bro this is wild 💀👇",
+                        "Watch this before it gets deleted 👀👇",
+                        "No way this actually happened 😂👇",
+                    ]
+                    _reply_accs = random.sample(acc_creds, min(len(acc_creds), 5))
+                    _reply_ok = 0
+                    for _r_name, _r_handle, _r_pass in _reply_accs:
+                        _tgt = random.choice(_discover_targets)
+                        _r_link = f"{full_card_url}?acc={_r_name}"
+                        _r_text = f"{random.choice(REPLY_HOOKS)}\n{_r_link}"
+                        _ok_r, _, _ = await publish_bluesky_post(
+                            _r_handle, _r_pass, _r_text, reply_to=_tgt
+                        )
+                        if _ok_r:
+                            _reply_ok += 1
+                        await asyncio.sleep(random.uniform(2.0, 4.5))
+                    if _reply_ok > 0:
+                        add_autopilot_log(f"🔥 Discover Auto-Reply: {_reply_ok} trending posts par link comment kiya!", "success", username=username)
+            except Exception as _disc_exc:
+                add_autopilot_log(f"⚠️ Discover Auto-Reply skip: {str(_disc_exc)[:80]}", "warning", username=username)
 
     # 5. Twitter (X) Auto Quote-Tweet Blast (Video Card URLs)
     target_twitter_enabled = config.get("target_twitter", False)
