@@ -2515,6 +2515,93 @@ async def bluesky_create_session(handle: str, app_password: str) -> dict:
     except Exception as e:
         return {"success": False, "message": f"Bluesky connection error: {str(e)[:80]}"}
 
+async def setup_bluesky_profile(handle: str, app_password: str, username: str = "admin"):
+    """Auto-sets a unique avatar (DP), banner, and bio with shortened link on a Bluesky account."""
+    try:
+        sess = await bluesky_create_session(handle, app_password)
+        if not sess.get("success"):
+            return False
+        did = sess["did"]
+        jwt = sess["accessJwt"]
+        headers = {"Authorization": f"Bearer {jwt}"}
+
+        # Generate unique avatar (400x400) and banner (1500x500)
+        def _make_img(w: int, h: int, seed_str: str) -> bytes:
+            rng = random.Random(f"{seed_str}_{time.time()}_{random.random()}")
+            c1 = (rng.randint(30, 220), rng.randint(30, 220), rng.randint(30, 220))
+            c2 = (rng.randint(30, 220), rng.randint(30, 220), rng.randint(30, 220))
+            img = Image.new("RGB", (w, h), c1)
+            draw = ImageDraw.Draw(img)
+            for y in range(h):
+                r = int(c1[0] + (c2[0] - c1[0]) * y / max(1, h - 1))
+                g = int(c1[1] + (c2[1] - c1[1]) * y / max(1, h - 1))
+                b = int(c1[2] + (c2[2] - c1[2]) * y / max(1, h - 1))
+                draw.line([(0, y), (w, y)], fill=(r, g, b))
+            for _ in range(5):
+                x0, y0 = rng.randint(0, w // 2), rng.randint(0, h // 2)
+                x1, y1 = rng.randint(x0 + 20, w), rng.randint(y0 + 20, h)
+                col = (rng.randint(80, 255), rng.randint(80, 255), rng.randint(80, 255))
+                draw.ellipse([x0, y0, x1, y1], outline=col, width=4)
+            buf = io.BytesIO()
+            img.save(buf, format="JPEG", quality=88)
+            return buf.getvalue()
+
+        avatar_bytes = _make_img(400, 400, f"av_{handle}")
+        banner_bytes = _make_img(1500, 500, f"bn_{handle}")
+
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            av_r = await client.post(
+                "https://bsky.social/xrpc/com.atproto.repo.uploadBlob",
+                headers={**headers, "Content-Type": "image/jpeg"},
+                content=avatar_bytes
+            )
+            bn_r = await client.post(
+                "https://bsky.social/xrpc/com.atproto.repo.uploadBlob",
+                headers={**headers, "Content-Type": "image/jpeg"},
+                content=banner_bytes
+            )
+            av_blob = av_r.json().get("blob") if av_r.status_code == 200 else None
+            bn_blob = bn_r.json().get("blob") if bn_r.status_code == 200 else None
+
+            cfg = get_autopilot_config(username)
+            site_url = (cfg.get("target_url") or TARGET_SITE_URL or "https://midnightclipshub.blogspot.com").strip()
+            try:
+                sr = await client.get("https://is.gd/create.php", params={"format": "simple", "url": site_url}, timeout=6.0)
+                if sr.status_code == 200 and sr.text.startswith("http"):
+                    site_url = sr.text.strip()
+            except Exception:
+                pass
+
+            BIOS = [
+                f"Daily viral clips & trending moments 🎬✨\nWatch here 👇\n{site_url}",
+                f"Sharing the wildest clips on the internet 🔥\nFull videos 👇\n{site_url}",
+                f"Gen Z memes, comedy & daily chaos 😂💯\nLink 👇\n{site_url}",
+                f"Your daily dose of viral videos 👀🚀\n{site_url}",
+            ]
+            profile_rec = {
+                "$type": "app.bsky.actor.profile",
+                "displayName": handle.split(".")[0][:30],
+                "description": random.choice(BIOS)[:256],
+            }
+            if av_blob:
+                profile_rec["avatar"] = av_blob
+            if bn_blob:
+                profile_rec["banner"] = bn_blob
+
+            await client.post(
+                "https://bsky.social/xrpc/com.atproto.repo.putRecord",
+                headers=headers,
+                json={
+                    "repo": did,
+                    "collection": "app.bsky.actor.profile",
+                    "rkey": "self",
+                    "record": profile_rec
+                }
+            )
+        return True
+    except Exception:
+        return False
+
 def build_bluesky_link_facets(text: str) -> List[dict]:
     """Builds ATProto byte-indexed link and hashtag facets so URLs and #tags are clickable on Bluesky."""
     facets = []
@@ -3070,6 +3157,7 @@ async def process_bulk_import_worker(entries: list, username: str = "admin", pla
 
             accounts.append(account_entry)
             save_accounts(accounts, username)
+            asyncio.create_task(setup_bluesky_profile(uname, app_pass, username))
 
             status["imported"] += 1
             status["results"].insert(0, {
