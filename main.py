@@ -2260,7 +2260,7 @@ def parse_bluesky_credentials(raw_str: str, fallback_handle: str = "") -> Tuple[
             password = mp.group(1).strip()
         return handle, password
 
-    for delim in ["|", ":", ";", "\t", ","]:
+    for delim in ["|", ":", ";", "\t", ",", " "]:
         if delim in raw:
             parts = [p.strip() for p in raw.split(delim)]
             if len(parts) >= 5:
