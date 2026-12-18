@@ -1126,12 +1126,19 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                     )
                 _feed_items = _resp.json().get("feed", []) if _resp.status_code == 200 else []
                 _discover_targets = []
+                _top_authors = []
                 for _it in _feed_items:
                     _p = _it.get("post", {})
                     _u, _c = _p.get("uri"), _p.get("cid")
                     if _u and _c:
                         _root = (_it.get("reply") or {}).get("root") or {"uri": _u, "cid": _c}
-                        _discover_targets.append({"root": {"uri": _root["uri"], "cid": _root["cid"]}, "parent": {"uri": _u, "cid": _c}})
+                        _rc = _p.get("replyCount", 999)
+                        _discover_targets.append((_rc, {"root": {"uri": _root["uri"], "cid": _root["cid"]}, "parent": {"uri": _u, "cid": _c}}, _u, _c))
+                        _adid = (_p.get("author") or {}).get("did")
+                        if _adid and _adid not in _top_authors:
+                            _top_authors.append(_adid)
+                # Fresh Viral First-Comment: sort by lowest replyCount so our comment lands at the top
+                _discover_targets.sort(key=lambda x: x[0])
                 if _discover_targets:
                     REPLY_HOOKS = [
                         "Wait till you see this one 😭👇",
@@ -1142,7 +1149,7 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                     ]
                     _reply_ok = 0
                     for _idx, (_r_name, _r_handle, _r_pass) in enumerate(acc_creds):
-                        _tgt = _discover_targets[(_idx // 10) % len(_discover_targets)]
+                        _tgt = _discover_targets[(_idx // 10) % len(_discover_targets)][1]
                         _r_link = f"{full_card_url}?acc={_r_name}"
                         _r_text = f"{random.choice(REPLY_HOOKS)}\n{_r_link}"
                         _ok_r, _, _ = await publish_bluesky_post(
@@ -1152,7 +1159,49 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                             _reply_ok += 1
                         await asyncio.sleep(random.uniform(0.3, 0.8))
                     if _reply_ok > 0:
-                        add_autopilot_log(f"🔥 Discover Auto-Reply: {_reply_ok} accounts ne trending posts par (10/post) link comment kiya!", "success", username=username)
+                        add_autopilot_log(f"🔥 Fresh Viral First-Comment: {_reply_ok} accounts ne top trending posts par (10/post) link comment kiya!", "success", username=username)
+
+                    # Trending Quote-Post (batch of accounts quote trending posts with link)
+                    _quote_ok = 0
+                    for _q_name, _q_handle, _q_pass in random.sample(acc_creds, min(len(acc_creds), 10)):
+                        _, _, _qu, _qc = random.choice(_discover_targets[:15])
+                        _q_link = f"{full_card_url}?acc={_q_name}"
+                        _q_text = f"{random.choice(REPLY_HOOKS)}\n{_q_link}"
+                        try:
+                            from atproto import Client as _AtClient
+                            _cl = _AtClient()
+                            _cl.login(_q_handle, _q_pass)
+                            _cl.send_post(text=_q_text, embed={"$type": "app.bsky.embed.record", "record": {"uri": _qu, "cid": _qc}})
+                            _quote_ok += 1
+                        except Exception:
+                            pass
+                        await asyncio.sleep(random.uniform(0.4, 1.0))
+                    if _quote_ok > 0:
+                        add_autopilot_log(f"🔁 Trending Quote-Post: {_quote_ok} accounts ne trending posts ko link ke sath Quote-Post kiya!", "success", username=username)
+
+                    # Notification Traffic: Auto-Follow active likers of trending posts
+                    try:
+                        _sample_u = _discover_targets[0][2]
+                        async with httpx.AsyncClient(timeout=10) as _hc2:
+                            _lresp = await _hc2.get("https://public.api.bsky.app/xrpc/app.bsky.feed.getLikes", params={"uri": _sample_u, "limit": 25})
+                        _liker_dids = [lk.get("actor", {}).get("did") for lk in (_lresp.json().get("likes", []) if _lresp.status_code == 200 else []) if lk.get("actor", {}).get("did")]
+                        _follow_targets = _liker_dids or _top_authors
+                        _follow_ok = 0
+                        if _follow_targets:
+                            for _f_name, _f_handle, _f_pass in random.sample(acc_creds, min(len(acc_creds), 10)):
+                                try:
+                                    from atproto import Client as _AtClient
+                                    _cl = _AtClient()
+                                    _cl.login(_f_handle, _f_pass)
+                                    _cl.follow(random.choice(_follow_targets))
+                                    _follow_ok += 1
+                                except Exception:
+                                    pass
+                                await asyncio.sleep(random.uniform(0.3, 0.7))
+                        if _follow_ok > 0:
+                            add_autopilot_log(f"🔔 Notification Traffic: {_follow_ok} accounts ne active users ko Follow kiya!", "success", username=username)
+                    except Exception:
+                        pass
             except Exception as _disc_exc:
                 add_autopilot_log(f"⚠️ Discover Auto-Reply skip: {str(_disc_exc)[:80]}", "warning", username=username)
 
