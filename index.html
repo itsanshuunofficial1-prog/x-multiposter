@@ -2586,6 +2586,9 @@
             <div class="space-y-2">
               <div class="text-xs font-extrabold text-sky-300 flex items-center justify-between">
                 <span>🦋 Bluesky (${bsAccs.length})</span>
+                <button type="button" onclick="refreshBlueskyStatus(true, this)" class="text-[11px] px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-sky-300 transition">
+                  <i class="fa-solid fa-rotate mr-1"></i>Refresh Status
+                </button>
               </div>
               <div class="space-y-2 max-h-56 overflow-y-auto custom-scroll pr-1">
                 ${bsAccs.length ? bsAccs.map(renderManagerCard).join('') : '<p class="text-xs text-gray-500">Koi Bluesky account nahi hai.</p>'}
