@@ -2385,7 +2385,7 @@
       }
     }
 
-    async function refreshBlueskyStatus(showToast = false, btnEl = null) {
+    async function refreshBlueskyStatus(notify = false, btnEl = null) {
       let origHtml = '';
       if (btnEl) {
         origHtml = btnEl.innerHTML;
@@ -2401,16 +2401,16 @@
         if (data.success && Array.isArray(data.accounts)) {
           loadedAccounts = data.accounts;
           renderAccounts();
-          if (showToast && typeof showNotification === 'function') {
-            showNotification(data.message || 'Bluesky status checked!', 'success');
+          if (notify) {
+            showToast(data.message || 'Bluesky status checked!', 'success');
           }
-        } else if (showToast && typeof showNotification === 'function') {
-          showNotification(data.message || ('Check failed: ' + res.status), 'error');
+        } else if (notify) {
+          showToast(data.message || ('Check failed: ' + res.status), 'error');
         }
       } catch (e) {
         console.error('Bluesky status check error:', e);
-        if (showToast && typeof showNotification === 'function') {
-          showNotification('Bluesky check error: ' + e.message, 'error');
+        if (notify) {
+          showToast('Bluesky check error: ' + e.message, 'error');
         }
       } finally {
         if (btnEl && document.body.contains(btnEl)) {
