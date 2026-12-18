@@ -3601,6 +3601,20 @@ async def clean_suspended_accounts(
                 active_accounts.append(acc)
             continue
 
+        if acc.get("status") == "suspended":
+            removed_accounts.append({"username": uname, "reason": f"{plat.title()} account suspended"})
+            cookie_path = cookies_dir / f"{uname}.json"
+            if cookie_path.exists():
+                try:
+                    cookie_path.unlink()
+                except Exception:
+                    pass
+            continue
+
+        if plat == "bluesky":
+            active_accounts.append(acc)
+            continue
+
         cookie_path = cookies_dir / f"{uname}.json"
         if not cookie_path.exists():
             cookie_path = COOKIES_DIR / f"{uname}.json"
