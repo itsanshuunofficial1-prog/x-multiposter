@@ -2462,8 +2462,30 @@ async def bluesky_create_session(handle: str, app_password: str) -> dict:
 
     cache_key = clean_handle.lower()
     cached = _BSKY_SESSION_CACHE.get(cache_key)
-    if cached and (time.time() - cached.get("_ts", 0)) < 5400:
-        return cached
+    if cached:
+        if (time.time() - cached.get("_ts", 0)) < 5400:
+            return cached
+        if cached.get("refreshJwt"):
+            try:
+                async with httpx.AsyncClient(timeout=15.0) as _rc:
+                    _rr = await _rc.post(
+                        "https://bsky.social/xrpc/com.atproto.server.refreshSession",
+                        headers={"Authorization": f"Bearer {cached['refreshJwt']}", "User-Agent": get_spoofed_user_agent(clean_handle)}
+                    )
+                    if _rr.status_code == 200:
+                        _rd = _rr.json()
+                        refreshed = {
+                            "success": True,
+                            "did": _rd.get("did", cached.get("did", "")),
+                            "handle": _rd.get("handle", cached.get("handle", clean_handle)),
+                            "accessJwt": _rd.get("accessJwt", ""),
+                            "refreshJwt": _rd.get("refreshJwt", cached.get("refreshJwt", "")),
+                            "_ts": time.time()
+                        }
+                        _BSKY_SESSION_CACHE[cache_key] = refreshed
+                        return refreshed
+            except Exception:
+                pass
 
     ua = get_spoofed_user_agent(clean_handle)
     try:
