@@ -2449,14 +2449,21 @@ def get_spoofed_user_agent(handle: str) -> str:
     idx = sum(ord(c) for c in (handle or "bsky")) % len(SPOOFED_USER_AGENTS)
     return SPOOFED_USER_AGENTS[idx]
 
+_BSKY_SESSION_CACHE: Dict[str, dict] = {}
+
 async def bluesky_create_session(handle: str, app_password: str) -> dict:
-    """Authenticates with Bluesky ATProto and returns session tokens + real handle/did."""
+    """Authenticates with Bluesky ATProto and returns session tokens + real handle/did (with 90-min session reuse)."""
     clean_handle = handle.strip().lstrip("@")
     if not clean_handle or not app_password.strip():
         return {"success": False, "message": "Bluesky Handle aur App Password dono zaroori hain!"}
 
     if "." not in clean_handle and "@" not in clean_handle:
         clean_handle = f"{clean_handle}.bsky.social"
+
+    cache_key = clean_handle.lower()
+    cached = _BSKY_SESSION_CACHE.get(cache_key)
+    if cached and (time.time() - cached.get("_ts", 0)) < 5400:
+        return cached
 
     ua = get_spoofed_user_agent(clean_handle)
     try:
@@ -2468,13 +2475,16 @@ async def bluesky_create_session(handle: str, app_password: str) -> dict:
             )
             if r.status_code == 200:
                 data = r.json()
-                return {
+                res_sess = {
                     "success": True,
                     "did": data.get("did", ""),
                     "handle": data.get("handle", clean_handle),
                     "accessJwt": data.get("accessJwt", ""),
-                    "refreshJwt": data.get("refreshJwt", "")
+                    "refreshJwt": data.get("refreshJwt", ""),
+                    "_ts": time.time()
                 }
+                _BSKY_SESSION_CACHE[cache_key] = res_sess
+                return res_sess
             try:
                 err_msg = r.json().get("message") or r.text[:80]
             except Exception:
