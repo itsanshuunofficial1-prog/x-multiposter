@@ -1051,6 +1051,21 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                 add_autopilot_log(f"  └─ @{u_name}: Credentials missing, skip kiya", "warning", username=username)
                 continue
 
+            # 1-Day Warmup Mode for newly imported Bluesky accounts (< 24 hours)
+            if acc.get("imported_ts") and (time.time() - acc.get("imported_ts", 0)) < 86400:
+                try:
+                    w_handle, w_pass = parse_bluesky_credentials(raw_c, fallback_handle=u_name)
+                    w_text = _build_custom_post_text()
+                    w_ok, w_msg, _ = await publish_bluesky_post(w_handle, w_pass, w_text, external_card=None)
+                    if w_ok:
+                        add_autopilot_log(f"  └─ 🌱 @{u_name}: 1-Day Warmup post live (no link)", "info", username=username)
+                    else:
+                        add_autopilot_log(f"  └─ 🌱 @{u_name}: Warmup skip ({w_msg})", "warning", username=username)
+                except Exception:
+                    pass
+                await asyncio.sleep(0.15)
+                continue
+
             # Multi-Account Rotation: unique Code + link per account
             acc_card_url = f"{full_card_url}?acc={u_name}"
             acc_text = _build_custom_post_text(acc_card_url)
@@ -3161,6 +3176,7 @@ async def process_bulk_import_worker(entries: list, username: str = "admin", pla
                 "did": did,
                 "login_type": "App Password",
                 "created_at": datetime.now().strftime("%Y-%m-%d %I:%M %p"),
+                "imported_ts": time.time(),
                 "status": "active",
                 "pages": []
             }
