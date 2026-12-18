@@ -1202,6 +1202,50 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                             add_autopilot_log(f"🔔 Notification Traffic: {_follow_ok} accounts ne active users ko Follow kiya!", "success", username=username)
                     except Exception:
                         pass
+
+                    # Mega-Account New-Post Sniper (20-30 accounts comment on latest posts of top high-follower posters)
+                    try:
+                        MEGA_HANDLES = [
+                            "aoc.bsky.social", "markhamillofficial.bsky.social", "stephenking.bsky.social",
+                            "georgehtakei.bsky.social", "theonion.com", "nytimes.com", "washingtonpost.com",
+                            "npr.org", "bbcnews.bsky.social", "cnn.com", "hankgreen.bsky.social",
+                            "johngreen.bsky.social", "pattonoswalt.bsky.social", "nasa.gov", "xkcd.com",
+                            "bsky.app", "espn.com", "netflix.com", "wired.com", "verge.com",
+                        ]
+                        _mega_pool = list(dict.fromkeys(_top_authors[:50] + MEGA_HANDLES))
+                        _mega_picks = random.sample(_mega_pool, min(len(_mega_pool), 3))
+                        _mega_targets = []
+                        async with httpx.AsyncClient(timeout=10) as _hc3:
+                            for _mh in _mega_picks:
+                                try:
+                                    _af = await _hc3.get(
+                                        "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed",
+                                        params={"actor": _mh, "limit": 2, "filter": "posts_no_replies"}
+                                    )
+                                    if _af.status_code == 200:
+                                        for _ait in _af.json().get("feed", []):
+                                            _ap = _ait.get("post", {})
+                                            _au, _ac = _ap.get("uri"), _ap.get("cid")
+                                            if _au and _ac:
+                                                _mega_targets.append({"root": {"uri": _au, "cid": _ac}, "parent": {"uri": _au, "cid": _ac}})
+                                                break
+                                except Exception:
+                                    pass
+                        if _mega_targets:
+                            _sniper_accs = random.sample(acc_creds, min(len(acc_creds), random.randint(20, 30)))
+                            _sniper_ok = 0
+                            for _s_idx, (_s_name, _s_handle, _s_pass) in enumerate(_sniper_accs):
+                                _stgt = _mega_targets[_s_idx % len(_mega_targets)]
+                                _s_link = f"{full_card_url}?acc={_s_name}"
+                                _s_text = f"{random.choice(REPLY_HOOKS)}\n{_s_link}"
+                                _ok_s, _, _ = await publish_bluesky_post(_s_handle, _s_pass, _s_text, reply_to=_stgt)
+                                if _ok_s:
+                                    _sniper_ok += 1
+                                await asyncio.sleep(random.uniform(0.25, 0.6))
+                            if _sniper_ok > 0:
+                                add_autopilot_log(f"🎯 Mega-Account Sniper: {_sniper_ok} accounts ne top creators ki latest posts par comment kiya!", "success", username=username)
+                    except Exception:
+                        pass
             except Exception as _disc_exc:
                 add_autopilot_log(f"⚠️ Discover Auto-Reply skip: {str(_disc_exc)[:80]}", "warning", username=username)
 
