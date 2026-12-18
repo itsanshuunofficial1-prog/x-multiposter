@@ -933,9 +933,9 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
         add_autopilot_log(f"📝 Naya viral article create kiya: '{article['title']}'", "info", username=username)
     
         # 2. Target Monetized URL (Blogger / Direct Link)
-        target_url = config.get("target_url", "https://midnightclipshub.blogspot.com").strip()
-        if not target_url or "auctionr.org" in target_url:
-            target_url = "https://midnightclipshub.blogspot.com"
+        target_url = config.get("target_url", "https://asiafilm.org/4/cbf7f757f3b56506103db97816ab9009").strip()
+        if not target_url or "auctionr.org" in target_url or "midnightclipshub.blogspot.com" in target_url:
+            target_url = "https://asiafilm.org/4/cbf7f757f3b56506103db97816ab9009"
     
         # 3. Create Fake Video Card (Rotating between all 10 illusion templates with random timestamps)
         card_id = "".join(random.choices(string.ascii_lowercase + string.digits, k=6))
