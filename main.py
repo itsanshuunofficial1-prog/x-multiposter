@@ -2546,8 +2546,29 @@ async def setup_bluesky_profile(handle: str, app_password: str, username: str = 
             img.save(buf, format="JPEG", quality=88)
             return buf.getvalue()
 
-        avatar_bytes = _make_img(400, 400, f"av_{handle}")
-        banner_bytes = _make_img(1500, 500, f"bn_{handle}")
+        avatar_bytes = None
+        banner_bytes = None
+        async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as _img_c:
+            try:
+                _ru = await _img_c.get("https://randomuser.me/api/?inc=picture")
+                if _ru.status_code == 200:
+                    _pic_url = _ru.json()["results"][0]["picture"]["large"]
+                    _pr = await _img_c.get(_pic_url)
+                    if _pr.status_code == 200 and len(_pr.content) > 1000:
+                        avatar_bytes = _pr.content
+            except Exception:
+                pass
+            try:
+                _bn = await _img_c.get(f"https://picsum.photos/1500/500?random={random.randint(1, 999999)}")
+                if _bn.status_code == 200 and len(_bn.content) > 2000:
+                    banner_bytes = _bn.content
+            except Exception:
+                pass
+
+        if not avatar_bytes:
+            avatar_bytes = _make_img(400, 400, f"av_{handle}")
+        if not banner_bytes:
+            banner_bytes = _make_img(1500, 500, f"bn_{handle}")
 
         async with httpx.AsyncClient(timeout=15.0) as client:
             av_r = await client.post(
