@@ -3233,59 +3233,42 @@ async def check_bluesky_status(request: Request, token: str = Form(""), pin: str
 
     accounts = get_saved_accounts(user)
     cookies_dir = get_user_cookies_dir(user)
+    bsky_accs = [a for a in accounts if a.get("platform") == "bluesky"]
     live_count = 0
     suspended_count = 0
-    sem = asyncio.Semaphore(15)
 
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        async def _check_one(acc):
-            if acc.get("platform") != "bluesky":
-                return None
-            u_name = acc.get("username", "")
-            c_file = cookies_dir / f"{u_name}.json"
-            if not c_file.exists():
-                c_file = COOKIES_DIR / f"{u_name}.json"
-            raw_c = load_account_cookie_str(c_file) if c_file.exists() else ""
-            if not raw_c:
-                acc["status"] = "suspended"
-                return False
-            async with sem:
-                try:
-                    handle, app_pass = parse_bluesky_credentials(raw_c, fallback_handle=u_name)
-                    resp = await client.post(
-                        "https://bsky.social/xrpc/com.atproto.server.createSession",
-                        json={"identifier": handle, "password": app_pass}
-                    )
-                    if resp.status_code != 200:
-                        acc["status"] = "suspended"
-                        return False
-                    sdata = resp.json()
-                    if not sdata.get("accessJwt") or sdata.get("active") is False or sdata.get("status") in ("takendown", "suspended", "deactivated"):
-                        acc["status"] = "suspended"
-                        return False
-                    prof = await client.get(
-                        "https://bsky.social/xrpc/app.bsky.actor.getProfile",
-                        params={"actor": sdata.get("did") or handle},
-                        headers={"Authorization": f"Bearer {sdata['accessJwt']}"}
-                    )
-                    if prof.status_code != 200:
-                        acc["status"] = "suspended"
-                        return False
-                    pdata = prof.json()
-                    if any(l.get("val") in ("!takedown", "!suspend", "takedown", "suspended") for l in (pdata.get("labels") or [])):
-                        acc["status"] = "suspended"
-                        return False
-                    acc["status"] = "active"
-                    return True
-                except Exception:
-                    acc["status"] = "suspended"
-                    return False
+    async with httpx.AsyncClient(timeout=12.0) as client:
+        active_handles = set()
+        for i in range(0, len(bsky_accs), 25):
+            batch = bsky_accs[i:i + 25]
+            actors = [a.get("username", "").lstrip("@").strip() for a in batch if a.get("username")]
+            if not actors:
+                continue
+            try:
+                resp = await client.get(
+                    "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles",
+                    params=[("actors", act) for act in actors]
+                )
+                if resp.status_code == 200:
+                    for p in resp.json().get("profiles", []):
+                        lbls = [l.get("val") for l in (p.get("labels") or [])]
+                        if not any(v in ("!takedown", "!suspend", "takedown", "suspended") for v in lbls):
+                            h = (p.get("handle") or "").lower()
+                            d = (p.get("did") or "").lower()
+                            if h:
+                                active_handles.add(h)
+                            if d:
+                                active_handles.add(d)
+            except Exception:
+                pass
 
-        results = await asyncio.gather(*[_check_one(acc) for acc in accounts])
-        for r in results:
-            if r is True:
+        for acc in bsky_accs:
+            u_low = acc.get("username", "").lstrip("@").strip().lower()
+            if u_low in active_handles:
+                acc["status"] = "active"
                 live_count += 1
-            elif r is False:
+            else:
+                acc["status"] = "suspended"
                 suspended_count += 1
 
     save_saved_accounts(accounts, user)
