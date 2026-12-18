@@ -1071,7 +1071,7 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                 handle, app_pass = parse_bluesky_credentials(raw_c, fallback_handle=u_name)
                 acc_creds.append((u_name, handle, app_pass))
                 if zero_link_mode:
-                    main_text = acc_text
+                    main_text = _build_custom_post_text()
                     success, post_res_msg, post_info = await publish_bluesky_post(
                         handle, app_pass, main_text, acc_img, external_card=None
                     )
@@ -1394,12 +1394,13 @@ async def scheduler_loop():
                 if changed:
                     save_scheduled_posts(posts, uname)
 
-                # 2. Autopilot check: Every 1 Hour (24 Posts / 24 Hours)
+                # 2. Autopilot check: Every 30 Minutes (alternating Link Post & 2-Part Thread)
                 cfg = get_autopilot_config(uname)
                 if cfg.get("enabled", False):
                     us_est = datetime.now(timezone(timedelta(hours=-5)))
-                    slot_key = us_est.strftime("%Y-%m-%d_%H")
-                    is_zero_link = False
+                    half = 0 if us_est.minute < 30 else 1
+                    slot_key = f"{us_est.strftime('%Y-%m-%d_%H')}_{half}"
+                    is_zero_link = (half == 1)
 
                     if cfg.get("last_slot") != slot_key:
                         cfg["last_slot"] = slot_key
