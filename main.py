@@ -3264,10 +3264,15 @@ async def check_bluesky_status(request: Request, token: str = Form(""), pin: str
                         acc["status"] = "suspended"
                         return False
                     prof = await client.get(
-                        "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile",
-                        params={"actor": sdata.get("did") or handle}
+                        "https://bsky.social/xrpc/app.bsky.actor.getProfile",
+                        params={"actor": sdata.get("did") or handle},
+                        headers={"Authorization": f"Bearer {sdata['accessJwt']}"}
                     )
                     if prof.status_code != 200:
+                        acc["status"] = "suspended"
+                        return False
+                    pdata = prof.json()
+                    if any(l.get("val") in ("!takedown", "!suspend", "takedown", "suspended") for l in (pdata.get("labels") or [])):
                         acc["status"] = "suspended"
                         return False
                     acc["status"] = "active"
