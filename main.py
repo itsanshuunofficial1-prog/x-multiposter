@@ -3225,6 +3225,55 @@ async def bulk_start_accounts(
         "message": f"{len(entries)} accounts background 1-Click activation shuru ho gaya!"
     }
 
+@app.post("/api/accounts/check-bluesky-status")
+async def check_bluesky_status(request: Request, token: str = Form(""), pin: str = Form("")):
+    user = resolve_user(request, token, pin)
+    if not user:
+        return JSONResponse(status_code=401, content={"success": False, "message": "Unauthorized"})
+
+    accounts = get_saved_accounts(user)
+    cookies_dir = get_user_cookies_dir(user)
+    live_count = 0
+    suspended_count = 0
+
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        for acc in accounts:
+            if acc.get("platform") != "bluesky":
+                continue
+            u_name = acc.get("username", "")
+            c_file = cookies_dir / f"{u_name}.json"
+            if not c_file.exists():
+                c_file = COOKIES_DIR / f"{u_name}.json"
+            raw_c = load_account_cookie_str(c_file) if c_file.exists() else ""
+            if not raw_c:
+                acc["status"] = "suspended"
+                suspended_count += 1
+                continue
+            try:
+                handle, app_pass = parse_bluesky_credentials(raw_c, fallback_handle=u_name)
+                resp = await client.post(
+                    "https://bsky.social/xrpc/com.atproto.server.createSession",
+                    json={"identifier": handle, "password": app_pass}
+                )
+                if resp.status_code == 200 and resp.json().get("accessJwt"):
+                    acc["status"] = "active"
+                    live_count += 1
+                else:
+                    acc["status"] = "suspended"
+                    suspended_count += 1
+            except Exception:
+                acc["status"] = "suspended"
+                suspended_count += 1
+
+    save_saved_accounts(accounts, user)
+    return {
+        "success": True,
+        "live": live_count,
+        "suspended": suspended_count,
+        "accounts": accounts,
+        "message": f"Bluesky Check: {live_count} Live, {suspended_count} Suspended"
+    }
+
 @app.post("/api/accounts/check-twitter-status")
 async def check_twitter_status(request: Request, token: str = Form(""), pin: str = Form("")):
     user = resolve_user(request, token, pin)
