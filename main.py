@@ -3272,7 +3272,7 @@ async def check_bluesky_status(request: Request, token: str = Form(""), pin: str
                     acc["status"] = "suspended"
                     suspended_count += 1
 
-        save_saved_accounts(accounts, user)
+            save_accounts(accounts, user)
         return {
             "success": True,
             "live": live_count,
