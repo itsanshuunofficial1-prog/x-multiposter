@@ -2883,7 +2883,18 @@ async def process_bulk_import_worker(entries: list, username: str = "admin", pla
                 "status": "active",
                 "pages": []
             }
-            accounts = [a for a in accounts if not (a.get("username") == uname and a.get("platform") == "bluesky")]
+            if any(a.get("username", "").lower() == uname.lower() and a.get("platform") == "bluesky" for a in accounts):
+                status["repeat"] = status.get("repeat", 0) + 1
+                status["results"].insert(0, {
+                    "username": uname,
+                    "status": "failed",
+                    "message": "Already imported (Repeat)"
+                })
+                status["results"] = status["results"][:150]
+                status["message"] = f"{status['current']} / {len(entries)} accounts done ({status['imported']} imported, {status.get('repeat', 0)} repeat)"
+                await asyncio.sleep(0.2)
+                continue
+
             accounts.append(account_entry)
             save_accounts(accounts, username)
 
@@ -2902,11 +2913,11 @@ async def process_bulk_import_worker(entries: list, username: str = "admin", pla
             })
 
         status["results"] = status["results"][:150]
-        status["message"] = f"{status['current']} / {len(entries)} accounts done ({status['imported']} connected)"
+        status["message"] = f"{status['current']} / {len(entries)} accounts done ({status['imported']} imported, {status.get('repeat', 0)} repeat)"
         await asyncio.sleep(0.4)
 
     status["is_running"] = False
-    status["message"] = f"Bulk Import Complete! {status['imported']} connected, {status['failed']} failed."
+    status["message"] = f"Bulk Import Complete! {status['imported']} imported, {status.get('repeat', 0)} repeat, {status['failed']} failed."
 
 @app.post("/api/accounts/bulk-start")
 @app.post("/api/accounts/bulk-add")
