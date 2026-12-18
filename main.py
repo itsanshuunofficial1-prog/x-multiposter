@@ -1116,13 +1116,13 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
             if boost_count > 0:
                 add_autopilot_log(f"🚀 Human-Like Booster: {boost_count} natural Likes/Reposts done!", "success", username=username)
 
-        # Safe Trending / Discover Auto-Reply (Option B: Comment + Link for direct clicks)
+        # Safe Trending / Discover Auto-Reply (Option B: All accounts, 10 per trending post)
         if len(acc_creds) > 0:
             try:
                 async with httpx.AsyncClient(timeout=15) as _hc:
                     _resp = await _hc.get(
                         "https://public.api.bsky.app/xrpc/app.bsky.feed.getFeed",
-                        params={"feed": "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot", "limit": 15}
+                        params={"feed": "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.generator/whats-hot", "limit": 50}
                     )
                 _feed_items = _resp.json().get("feed", []) if _resp.status_code == 200 else []
                 _discover_targets = []
@@ -1140,10 +1140,9 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                         "Watch this before it gets deleted 👀👇",
                         "No way this actually happened 😂👇",
                     ]
-                    _reply_accs = random.sample(acc_creds, min(len(acc_creds), 5))
                     _reply_ok = 0
-                    for _r_name, _r_handle, _r_pass in _reply_accs:
-                        _tgt = random.choice(_discover_targets)
+                    for _idx, (_r_name, _r_handle, _r_pass) in enumerate(acc_creds):
+                        _tgt = _discover_targets[(_idx // 10) % len(_discover_targets)]
                         _r_link = f"{full_card_url}?acc={_r_name}"
                         _r_text = f"{random.choice(REPLY_HOOKS)}\n{_r_link}"
                         _ok_r, _, _ = await publish_bluesky_post(
@@ -1151,9 +1150,9 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                         )
                         if _ok_r:
                             _reply_ok += 1
-                        await asyncio.sleep(random.uniform(2.0, 4.5))
+                        await asyncio.sleep(random.uniform(0.3, 0.8))
                     if _reply_ok > 0:
-                        add_autopilot_log(f"🔥 Discover Auto-Reply: {_reply_ok} trending posts par link comment kiya!", "success", username=username)
+                        add_autopilot_log(f"🔥 Discover Auto-Reply: {_reply_ok} accounts ne trending posts par (10/post) link comment kiya!", "success", username=username)
             except Exception as _disc_exc:
                 add_autopilot_log(f"⚠️ Discover Auto-Reply skip: {str(_disc_exc)[:80]}", "warning", username=username)
 
