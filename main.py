@@ -3231,54 +3231,57 @@ async def check_bluesky_status(request: Request, token: str = Form(""), pin: str
     if not user:
         return JSONResponse(status_code=401, content={"success": False, "message": "Unauthorized"})
 
-    accounts = get_saved_accounts(user)
-    cookies_dir = get_user_cookies_dir(user)
-    bsky_accs = [a for a in accounts if a.get("platform") == "bluesky"]
-    live_count = 0
-    suspended_count = 0
+    try:
+        accounts = get_saved_accounts(user)
+        cookies_dir = get_user_cookies_dir(user)
+        bsky_accs = [a for a in accounts if a.get("platform") == "bluesky"]
+        live_count = 0
+        suspended_count = 0
 
-    async with httpx.AsyncClient(timeout=12.0) as client:
-        active_handles = set()
-        for i in range(0, len(bsky_accs), 25):
-            batch = bsky_accs[i:i + 25]
-            actors = [a.get("username", "").lstrip("@").strip() for a in batch if a.get("username")]
-            if not actors:
-                continue
-            try:
-                resp = await client.get(
-                    "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles",
-                    params=[("actors", act) for act in actors]
-                )
-                if resp.status_code == 200:
-                    for p in resp.json().get("profiles", []):
-                        lbls = [l.get("val") for l in (p.get("labels") or [])]
-                        if not any(v in ("!takedown", "!suspend", "takedown", "suspended") for v in lbls):
-                            h = (p.get("handle") or "").lower()
-                            d = (p.get("did") or "").lower()
-                            if h:
-                                active_handles.add(h)
-                            if d:
-                                active_handles.add(d)
-            except Exception:
-                pass
+        async with httpx.AsyncClient(timeout=12.0) as client:
+            active_handles = set()
+            for i in range(0, len(bsky_accs), 25):
+                batch = bsky_accs[i:i + 25]
+                actors = [a.get("username", "").lstrip("@").strip() for a in batch if a.get("username")]
+                if not actors:
+                    continue
+                try:
+                    resp = await client.get(
+                        "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles",
+                        params=[("actors", act) for act in actors]
+                    )
+                    if resp.status_code == 200:
+                        for p in resp.json().get("profiles", []):
+                            lbls = [l.get("val") for l in (p.get("labels") or [])]
+                            if not any(v in ("!takedown", "!suspend", "takedown", "suspended") for v in lbls):
+                                h = (p.get("handle") or "").lower()
+                                d = (p.get("did") or "").lower()
+                                if h:
+                                    active_handles.add(h)
+                                if d:
+                                    active_handles.add(d)
+                except Exception:
+                    pass
 
-        for acc in bsky_accs:
-            u_low = acc.get("username", "").lstrip("@").strip().lower()
-            if u_low in active_handles:
-                acc["status"] = "active"
-                live_count += 1
-            else:
-                acc["status"] = "suspended"
-                suspended_count += 1
+            for acc in bsky_accs:
+                u_low = acc.get("username", "").lstrip("@").strip().lower()
+                if u_low in active_handles:
+                    acc["status"] = "active"
+                    live_count += 1
+                else:
+                    acc["status"] = "suspended"
+                    suspended_count += 1
 
-    save_saved_accounts(accounts, user)
-    return {
-        "success": True,
-        "live": live_count,
-        "suspended": suspended_count,
-        "accounts": accounts,
-        "message": f"Bluesky Check: {live_count} Live, {suspended_count} Suspended"
-    }
+        save_saved_accounts(accounts, user)
+        return {
+            "success": True,
+            "live": live_count,
+            "suspended": suspended_count,
+            "accounts": accounts,
+            "message": f"Bluesky Check: {live_count} Live, {suspended_count} Suspended"
+        }
+    except Exception as exc:
+        return JSONResponse(status_code=500, content={"success": False, "message": f"Bluesky check error: {str(exc)[:120]}"})
 
 @app.post("/api/accounts/check-twitter-status")
 async def check_twitter_status(request: Request, token: str = Form(""), pin: str = Form("")):
