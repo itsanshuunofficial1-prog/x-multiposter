@@ -2468,13 +2468,16 @@
         `;
       };
 
+      const bsLiveCount = bsAccs.filter(a => a.status !== 'suspended').length;
+      const bsSuspCount = bsAccs.filter(a => a.status === 'suspended').length;
+
       // Quick tags on Home Studio (2 Separate Scrollable Sections)
       if (listEl) {
         listEl.className = 'w-full space-y-3 pt-1';
         listEl.innerHTML = `
           <div class="p-2.5 rounded-xl bg-[#070a12] border border-sky-500/20 space-y-2">
             <div class="flex items-center justify-between text-[11px] font-bold text-sky-300">
-              <span>🦋 Bluesky (${bsAccs.length})</span>
+              <span>🦋 Bluesky (${bsAccs.length}) — 🟢 ${bsLiveCount} Live • 🔴 ${bsSuspCount} Suspended</span>
               <button type="button" onclick="refreshBlueskyStatus(true, this)" class="text-[10px] px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-sky-300 transition">
                 <i class="fa-solid fa-rotate mr-1"></i>Refresh
               </button>
@@ -2585,7 +2588,7 @@
           <div class="space-y-4">
             <div class="space-y-2">
               <div class="text-xs font-extrabold text-sky-300 flex items-center justify-between">
-                <span>🦋 Bluesky (${bsAccs.length})</span>
+                <span>🦋 Bluesky (${bsAccs.length}) — 🟢 ${bsLiveCount} Live • 🔴 ${bsSuspCount} Suspended</span>
                 <button type="button" onclick="refreshBlueskyStatus(true, this)" class="text-[11px] px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-sky-300 transition">
                   <i class="fa-solid fa-rotate mr-1"></i>Refresh Status
                 </button>
