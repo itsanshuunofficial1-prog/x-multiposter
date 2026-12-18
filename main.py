@@ -1070,7 +1070,7 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                     )
                     if success and post_info and post_info.get("uri") and post_info.get("cid"):
                         ref = {"uri": post_info["uri"], "cid": post_info["cid"]}
-                        await asyncio.sleep(1.5)
+                        await asyncio.sleep(0.15)
                         await publish_bluesky_post(
                             handle, app_pass,
                             f"Watch Full Video Here 👇\n{acc_card_url}",
@@ -1304,7 +1304,7 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
             except Exception as tw_exc:
                 tw_failed.append(u_name)
                 add_autopilot_log(f"  └─ 🐦 @{u_name} [{dev_name}] ERROR: {str(tw_exc)[:120]} ({remaining} bache)", "error", username=username)
-            await asyncio.sleep(random.uniform(10.0, 22.0))
+            await asyncio.sleep(random.uniform(1.5, 3.5))
 
         if accounts_updated:
             save_accounts(accounts, username)
