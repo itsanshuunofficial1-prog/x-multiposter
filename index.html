@@ -2404,9 +2404,14 @@
           if (showToast && typeof showNotification === 'function') {
             showNotification(data.message || 'Bluesky status checked!', 'success');
           }
+        } else if (showToast && typeof showNotification === 'function') {
+          showNotification(data.message || ('Check failed: ' + res.status), 'error');
         }
       } catch (e) {
         console.error('Bluesky status check error:', e);
+        if (showToast && typeof showNotification === 'function') {
+          showNotification('Bluesky check error: ' + e.message, 'error');
+        }
       } finally {
         if (btnEl && document.body.contains(btnEl)) {
           btnEl.disabled = false;
