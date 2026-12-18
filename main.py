@@ -3403,6 +3403,64 @@ async def check_bluesky_status(request: Request, token: str = Form(""), pin: str
     except Exception as exc:
         return JSONResponse(status_code=500, content={"success": False, "message": f"Bluesky check error: {str(exc)[:120]}"})
 
+@app.post("/api/accounts/setup-bluesky-profiles")
+async def setup_bluesky_profiles_endpoint(request: Request, token: str = Form(""), pin: str = Form("")):
+    user = resolve_user(request, token, pin)
+    if not user:
+        return JSONResponse(status_code=401, content={"success": False, "message": "Unauthorized"})
+
+    accounts = get_saved_accounts(user)
+    cookies_dir = get_user_cookies_dir(user)
+    bsky_accs = [a for a in accounts if a.get("platform") == "bluesky"]
+
+    complete_handles = set()
+    async with httpx.AsyncClient(timeout=12.0) as client:
+        for i in range(0, len(bsky_accs), 25):
+            batch = bsky_accs[i:i + 25]
+            actors = [a.get("username", "").lstrip("@").strip() for a in batch if a.get("username")]
+            if not actors:
+                continue
+            try:
+                resp = await client.get(
+                    "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles",
+                    params=[("actors", act) for act in actors]
+                )
+                if resp.status_code == 200:
+                    for p in resp.json().get("profiles", []):
+                        if p.get("avatar") and p.get("banner") and (p.get("description") or "").strip():
+                            if p.get("handle"):
+                                complete_handles.add(p["handle"].lower())
+            except Exception:
+                pass
+
+    to_update = []
+    for acc in bsky_accs:
+        u_name = acc.get("username", "").lstrip("@").strip()
+        if u_name.lower() in complete_handles:
+            continue
+        c_file = cookies_dir / f"{u_name}.json"
+        if not c_file.exists():
+            c_file = COOKIES_DIR / f"{u_name}.json"
+        raw_c = load_account_cookie_str(c_file) if c_file.exists() else ""
+        if raw_c:
+            h, pw = parse_bluesky_credentials(raw_c, fallback_handle=u_name)
+            to_update.append((h, pw))
+
+    async def _bg_fill():
+        for h, pw in to_update:
+            await setup_bluesky_profile(h, pw, user)
+            await asyncio.sleep(0.5)
+
+    if to_update:
+        asyncio.create_task(_bg_fill())
+
+    return {
+        "success": True,
+        "updated": len(to_update),
+        "skipped": len(bsky_accs) - len(to_update),
+        "message": f"{len(to_update)} accounts me DP/Banner/Bio lagaya ja raha hai ({len(bsky_accs) - len(to_update)} already complete)!"
+    }
+
 @app.post("/api/accounts/check-twitter-status")
 async def check_twitter_status(request: Request, token: str = Form(""), pin: str = Form("")):
     user = resolve_user(request, token, pin)

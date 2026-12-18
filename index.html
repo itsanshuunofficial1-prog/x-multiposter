@@ -2420,6 +2420,30 @@
       }
     }
 
+    async function setupBlueskyProfiles(btnEl = null) {
+      let origHtml = '';
+      if (btnEl) {
+        origHtml = btnEl.innerHTML;
+        btnEl.disabled = true;
+        btnEl.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles fa-spin mr-1"></i>Filling...';
+      }
+      try {
+        const fd = new FormData();
+        fd.append('token', activeToken);
+        fd.append('pin', activePin);
+        const res = await fetch('/api/accounts/setup-bluesky-profiles', { method: 'POST', body: fd });
+        const data = await res.json();
+        showToast(data.message || (data.success ? 'Started!' : 'Failed'), data.success ? 'success' : 'error');
+      } catch (e) {
+        showToast('Error: ' + e.message, 'error');
+      } finally {
+        if (btnEl && document.body.contains(btnEl)) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = origHtml;
+        }
+      }
+    }
+
     if (!window._twStatusAutoRefresh) {
       window._twStatusAutoRefresh = setInterval(() => {
         if (loadedAccounts.some(a => a.platform === 'twitter')) {
@@ -2594,9 +2618,14 @@
             <div class="space-y-2">
               <div class="text-xs font-extrabold text-sky-300 flex items-center justify-between">
                 <span>🦋 Bluesky (${bsAccs.length}) — 🟢 ${bsLiveCount} Live • 🔴 ${bsSuspCount} Suspended</span>
-                <button type="button" onclick="refreshBlueskyStatus(true, this)" class="text-[11px] px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-sky-300 transition">
-                  <i class="fa-solid fa-rotate mr-1"></i>Refresh Status
-                </button>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="setupBlueskyProfiles(this)" class="text-[11px] px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 transition">
+                    <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Auto-Fill Bio/DP
+                  </button>
+                  <button type="button" onclick="refreshBlueskyStatus(true, this)" class="text-[11px] px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-sky-300 transition">
+                    <i class="fa-solid fa-rotate mr-1"></i>Refresh Status
+                  </button>
+                </div>
               </div>
               <div class="space-y-2 max-h-56 overflow-y-auto custom-scroll pr-1">
                 ${bsAccs.length ? bsAccs.map(renderManagerCard).join('') : '<p class="text-xs text-gray-500">Koi Bluesky account nahi hai.</p>'}
