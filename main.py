@@ -1040,6 +1040,15 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
         published_posts = []
         acc_creds = []
 
+        # Auto-clean old generated card images (> 2 hours) so Render disk never fills up
+        try:
+            _now_ts = time.time()
+            for _old_img in CARD_IMAGES_DIR.glob("*"):
+                if _old_img.is_file() and (_now_ts - _old_img.stat().st_mtime) > 7200:
+                    _old_img.unlink(missing_ok=True)
+        except Exception:
+            pass
+
         for idx, acc in enumerate(bluesky_accs):
             u_name = acc.get("username", "")
             c_file = cookies_dir / f"{u_name}.json"
