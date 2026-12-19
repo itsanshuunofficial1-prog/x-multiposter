@@ -3138,6 +3138,7 @@ def get_user_bulk_status(username: str) -> dict:
             "total": 0,
             "current": 0,
             "imported": 0,
+            "repeat": 0,
             "failed": 0,
             "results": [],
             "message": ""
