@@ -1528,6 +1528,14 @@ async def scheduler_loop():
 
 @app.on_event("startup")
 async def startup_event():
+    # Clean old generated card images (> 2 hours) on startup to free Render disk
+    try:
+        _now_ts = time.time()
+        for _old_img in CARD_IMAGES_DIR.glob("*"):
+            if _old_img.is_file() and (_now_ts - _old_img.stat().st_mtime) > 7200:
+                _old_img.unlink(missing_ok=True)
+    except Exception:
+        pass
     # Automatically ensure templates/index.html matches root index.html
     try:
         root_html = BASE_DIR / "index.html"
