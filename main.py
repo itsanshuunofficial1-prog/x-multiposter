@@ -1056,6 +1056,8 @@ async def execute_autopilot_cycle(username: str = "admin", zero_link_mode: bool 
                 c_file = COOKIES_DIR / f"{u_name}.json"
 
             raw_c = load_account_cookie_str(c_file)
+            if not raw_c and acc.get("app_password"):
+                raw_c = json.dumps({"handle": u_name, "password": acc["app_password"]})
             if not raw_c:
                 add_autopilot_log(f"  └─ @{u_name}: Credentials missing, skip kiya", "warning", username=username)
                 continue
@@ -3193,12 +3195,16 @@ async def process_bulk_import_worker(entries: list, username: str = "admin", pla
                 "platform": "bluesky",
                 "did": did,
                 "login_type": "App Password",
+                "app_password": app_pass,
                 "created_at": datetime.now().strftime("%Y-%m-%d %I:%M %p"),
                 "imported_ts": time.time(),
                 "status": "active",
                 "pages": []
             }
-            if any(a.get("username", "").lower() == uname.lower() and a.get("platform") == "bluesky" for a in accounts):
+            existing_acc = next((a for a in accounts if a.get("username", "").lower() == uname.lower() and a.get("platform") == "bluesky"), None)
+            if existing_acc is not None:
+                existing_acc["app_password"] = app_pass
+                save_accounts(accounts, username)
                 status["repeat"] = status.get("repeat", 0) + 1
                 status["results"].insert(0, {
                     "username": uname,
