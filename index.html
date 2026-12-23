@@ -3184,7 +3184,11 @@
             banner.className = 'text-xs py-2.5 px-4 rounded-2xl bg-emerald-950/70 border border-emerald-800/50 text-emerald-200 block flex items-center justify-between';
             banner.innerHTML = `<span><strong>${data.message}</strong></span><button onclick="this.parentElement.classList.add('hidden')" class="text-white hover:text-emerald-300 font-bold ml-2">✕</button>`;
           }
-          loadAccounts();
+          if (data.active_count === 0) {
+            loadedAccounts = [];
+            renderAccounts();
+          }
+          await loadAccounts();
         } else {
           if (banner) {
             banner.className = 'text-xs py-2.5 px-4 rounded-2xl bg-red-950/70 border border-red-800/50 text-red-200 block';
