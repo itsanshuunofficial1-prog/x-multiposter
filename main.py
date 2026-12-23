@@ -2977,8 +2977,14 @@ async def delete_account(
             pass
 
     accounts = get_saved_accounts(user)
-    accounts = [acc for acc in accounts if acc.get("username") != username_clean]
+    accounts = [acc for acc in accounts if acc.get("username", "").lstrip("@").lower() != username_clean.lower()]
     save_accounts(accounts, user)
+    if user == "admin":
+        save_json_file(ACCOUNTS_FILE, accounts)
+    try:
+        await cloud_backup_state()
+    except Exception:
+        pass
 
     return {"success": True, "message": f"@{username_clean} ko remove kar diya gaya."}
 
