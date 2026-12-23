@@ -3695,6 +3695,10 @@ async def clean_suspended_accounts(
         await asyncio.sleep(0.5)
 
     save_accounts(active_accounts, user)
+    try:
+        await cloud_backup_state()
+    except Exception:
+        pass
     msg = f"{len(removed_accounts)} suspended/dead accounts remove kar diye gaye! {len(active_accounts)} accounts ready hain."
     return {
         "success": True,
