@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>👑 Mr-KING Multi-Poster</title>
-  <script src="https://cdn.tailwindcss.com">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
     async function deleteAccount(uname) {
       if (!confirm('Kya aap @' + uname + ' ko remove karna chahte hain?')) return;
       const fd = new FormData();
@@ -16,7 +17,8 @@
         const data = await res.json();
         if (data.success) {
           showToast(data.message || ('@' + uname + ' removed!'), 'success');
-          loadAccounts();
+          loadedAccounts = loadedAccounts.filter(a => a.username !== uname);
+          renderAccounts();
         } else {
           showToast(data.message || 'Remove failed!', 'error');
         }
@@ -24,6 +26,7 @@
         showToast('Network error!', 'error');
       }
     }
+  </script>
 
   
 
