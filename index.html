@@ -17,7 +17,8 @@
         const data = await res.json();
         if (data.success) {
           showToast(data.message || ('@' + uname + ' removed!'), 'success');
-          loadedAccounts = loadedAccounts.filter(a => a.username !== uname);
+          loadedAccounts = loadedAccounts.filter(a => a.username.replace(/^@/, '').toLowerCase() !== uname.replace(/^@/, '').toLowerCase());
+          updateLocalVaultAccounts(loadedAccounts);
           renderAccounts();
         } else {
           showToast(data.message || 'Remove failed!', 'error');
@@ -1751,6 +1752,22 @@
       }
     }
 
+    function updateLocalVaultAccounts(accs) {
+      try {
+        const key = `mrking_vault_${activeUser || 'admin'}`;
+        const raw = localStorage.getItem(key) || localStorage.getItem('mrking_saved_backup');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          parsed.accounts = accs;
+          const str = JSON.stringify(parsed);
+          localStorage.setItem(key, str);
+          if (localStorage.getItem('mrking_saved_backup')) {
+            localStorage.setItem('mrking_saved_backup', str);
+          }
+        }
+      } catch (e) {}
+    }
+
     async function autoBackgroundRestore(backupJsonStr) {
       if (!backupJsonStr || !activeToken) return;
       try {
@@ -3192,6 +3209,7 @@
           } else {
             loadedAccounts = loadedAccounts.filter(a => a.status !== 'suspended');
           }
+          updateLocalVaultAccounts(loadedAccounts);
           renderAccounts();
         } else {
           if (banner) {
