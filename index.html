@@ -3189,10 +3189,10 @@
           }
           if (data.active_count === 0) {
             loadedAccounts = [];
-            renderAccounts();
           } else {
-            await loadAccounts();
+            loadedAccounts = loadedAccounts.filter(a => a.status !== 'suspended');
           }
+          renderAccounts();
         } else {
           if (banner) {
             banner.className = 'text-xs py-2.5 px-4 rounded-2xl bg-red-950/70 border border-red-800/50 text-red-200 block';
