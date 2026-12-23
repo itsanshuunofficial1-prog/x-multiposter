@@ -3695,6 +3695,8 @@ async def clean_suspended_accounts(
         await asyncio.sleep(0.5)
 
     save_accounts(active_accounts, user)
+    if user == "admin":
+        save_json_file(ACCOUNTS_FILE, active_accounts)
     try:
         await cloud_backup_state()
     except Exception:
